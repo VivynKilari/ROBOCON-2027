@@ -13,10 +13,12 @@ find_package(gz-plugin REQUIRED COMPONENTS register)
 find_package(gz_sim_vendor REQUIRED)
 find_package(gz-sim REQUIRED)
 
-# Gazebo plugin that drives the robot
-add_library(holonomic_drive MODULE src/holonomic_drive.cpp)
-target_link_libraries(holonomic_drive gz-plugin::register gz-sim::gz-sim)
-install(TARGETS holonomic_drive LIBRARY DESTINATION lib/${PROJECT_NAME})
+# Gazebo plugins that move the robot
+foreach(plugin grip_assist holonomic_drive smooth_joint)
+  add_library(${plugin} MODULE src/${plugin}.cpp)
+  target_link_libraries(${plugin} gz-plugin::register gz-sim::gz-sim)
+  install(TARGETS ${plugin} LIBRARY DESTINATION lib/${PROJECT_NAME})
+endforeach()
 ament_environment_hooks(hooks/gz_plugins.dsv.in)
 
 ament_python_install_package(${PROJECT_NAME})
@@ -37,8 +39,10 @@ if(BUILD_TESTING)
   ament_lint_auto_find_test_dependencies()
 
   find_package(ament_cmake_pytest REQUIRED)
-  ament_add_pytest_test(test_drive test/test_drive.py TIMEOUT 180
-    APPEND_ENV GZ_SIM_SYSTEM_PLUGIN_PATH=$<TARGET_FILE_DIR:holonomic_drive>)
+  foreach(test test_drive test_skills)
+    ament_add_pytest_test(${test} test/${test}.py TIMEOUT 600
+      APPEND_ENV GZ_SIM_SYSTEM_PLUGIN_PATH=$<TARGET_FILE_DIR:holonomic_drive>)
+  endforeach()
 endif()
 
 ament_package()

@@ -92,6 +92,7 @@ def generate_launch_description():
              output='screen',
              parameters=[sim_time, {'config_file': PathJoinSubstitution(
                  [here, 'config', 'br_bridge.yaml'])}]),
+        Node(package='symbiote_behavior', executable='skills', output='screen'),
         Node(package='rviz2', executable='rviz2', output='log',
              arguments=['-d', PathJoinSubstitution(
                  [here, 'rviz', 'br_sim.rviz'])],

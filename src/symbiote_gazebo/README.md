@@ -20,6 +20,10 @@ To include the robot, see [Builder Robot simulation](#builder-robot-simulation).
 | `launch/arena.launch.py` | Opens the world without a robot. |
 | `launch/br_sim.launch.py` | Arena, Builder Robot, ROS bridge, controller and RViz. |
 | `src/holonomic_drive.cpp` | Gazebo plugin that drives the robot. |
+| `src/smooth_joint.cpp` | Gazebo plugin that moves the legs, mast and clamp. |
+| `src/grip_assist.cpp` | Gazebo plugin that holds gripped objects to the clamp. |
+| `symbiote_gazebo/headless.py` | Runs the arena and robot step by step, for tests and films. |
+| `test/test_skills.py` | Runs every skill and checks where the objects end up. |
 | `symbiote_gazebo/robot_world.py` | Puts the robot into the world file, so a reset keeps it. |
 | `test/test_drive.py` | Drives into obstacles and up the ramp, and checks the result. |
 | `config/br_bridge.yaml` | Topics bridged between ROS 2 and Gazebo. |
@@ -83,7 +87,12 @@ is the default because a 0.7 m body touches the boundary on one side there, not 
 | `/camera/depth/image_raw` | `sensor_msgs/Image`, 32FC1, metres | `camera_optical_frame` |
 | `/camera/depth/points` | `sensor_msgs/PointCloud2` | `camera_link` |
 | `/range/front`, `/range/left`, `/range/right` | `sensor_msgs/Range` | `range_*_link` |
+| `/joint_states` | `sensor_msgs/JointState` | |
+| `/joint_command/<joint>` (input) | `std_msgs/Float64`, metres or radians | |
+| `/grip` (input) | `std_msgs/String`: objects to hold, empty = let go | |
 | `/clock` | `rosgraph_msgs/Clock` | |
+
+The topics of the robot's skills are in [symbiote_behavior](../symbiote_behavior/README.md).
 
 Your own nodes need `use_sim_time:=true`. Topic names carry no robot prefix; add one
 before a second robot joins the same simulation.
