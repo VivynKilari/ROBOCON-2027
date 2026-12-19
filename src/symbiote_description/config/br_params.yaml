@@ -1,0 +1,46 @@
+# Builder Robot (BR) parameters. This is the only file to edit when real
+# numbers arrive. Units: metres, kilograms, radians, hertz.
+#
+# Positions are measured from base_link: the centre of the robot's footprint,
+# on the floor. x = forward, y = left, z = up, so z is the height above ground.
+# Angles: roll about x, pitch about y (positive looks DOWN), yaw about z.
+
+# --- From Mechanical -------------------------------------------------------
+body:
+  length: 0.7             # x. Rulebook 11.5: at most 0.7 at the start
+  width: 0.7              # y. Rulebook 11.5: at most 0.7 at the start
+  height: 0.7             # z. Rulebook 11.5: at most 0.7 at the start
+  mass: 25.0              # whole robot. Rulebook 11.8: BR + TR at most 60
+  com: {x: 0.0, y: 0.0, z: 0.35}    # centre of mass (assumed: box centre)
+  friction: 0.0           # sliding body stands in for the wheels, see README
+
+# --- From Electronics: sensor positions ------------------------------------
+camera:                   # centre of the D435i front face
+  pose: {x: 0.35, y: 0.0, z: 0.60, roll: 0.0, pitch: 0.35, yaw: 0.0}
+  size: {x: 0.025, y: 0.090, z: 0.025}
+  horizontal_fov: 1.204   # 69 degrees, the D435i colour camera
+  image_width: 848
+  image_height: 480
+  rate: 30.0
+  depth_min: 0.3
+  depth_max: 10.0
+
+imu:
+  pose: {x: 0.0, y: 0.0, z: 0.35, roll: 0.0, pitch: 0.0, yaw: 0.0}
+  rate: 200.0
+
+range_sensors:            # common to the three TFmini sensors
+  size: {x: 0.016, y: 0.042, z: 0.015}
+  min: 0.3
+  max: 12.0
+  rate: 100.0
+  noise_stddev: 0.01
+  beam_angle: 0.04        # 2.3 degrees; only reported, the ray itself is a line
+
+range_poses:              # centre of each sensor's front face
+  front: {x: 0.35, y: 0.0, z: 0.07, roll: 0.0, pitch: 0.0, yaw: 0.0}
+  left: {x: 0.0, y: 0.35, z: 0.07, roll: 0.0, pitch: 0.0, yaw: 1.5708}
+  right: {x: 0.0, y: -0.35, z: 0.07, roll: 0.0, pitch: 0.0, yaw: -1.5708}
+
+odometry:
+  rate: 50.0

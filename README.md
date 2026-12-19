@@ -15,8 +15,12 @@ source /opt/ros/lyrical/setup.bash
 rosdep install --from-paths src --ignore-src -y
 colcon build
 source install/setup.bash
-ros2 launch symbiote_gazebo arena.launch.py
+ros2 launch symbiote_gazebo br_sim.launch.py
 ```
+
+This opens the arena with the Builder Robot, and RViz. Driving it, launch options and
+topics are in [symbiote_gazebo](src/symbiote_gazebo/README.md#builder-robot-simulation).
+For the arena alone, launch `arena.launch.py` instead.
 
 If `rosdep` says it is not initialised, run this once, then repeat the step:
 `sudo rosdep init && rosdep update`
@@ -25,8 +29,8 @@ If `rosdep` says it is not initialised, run this once, then repeat the step:
 
 | Path | Contents | Status |
 |---|---|---|
-| [`src/symbiote_gazebo`](src/symbiote_gazebo/README.md) | Arena world, launch file, table of all dimensions | Working |
-| `src/symbiote_description` | Robot models | Not started |
+| [`src/symbiote_gazebo`](src/symbiote_gazebo/README.md) | Arena world, simulation launch files, table of all dimensions | Working |
+| [`src/symbiote_description`](src/symbiote_description/README.md) | Robot models and their parameter file | Placeholder Builder Robot |
 | `src/symbiote_navigation` | Navigation | Not started |
 | `src/symbiote_perception` | Perception | Not started |
 | `src/symbiote_behavior` | Behaviour | Not started |
@@ -44,4 +48,5 @@ If `rosdep` says it is not initialised, run this once, then repeat the step:
 Name new packages `symbiote_<purpose>`, and files and folders in `snake_case`.
 
 To change the arena, edit `src/symbiote_gazebo/scripts/generate_world.py`, not the
-generated `.sdf` file.
+generated `.sdf` file. To change the robot's sizes, mass or sensor positions, edit
+`src/symbiote_description/config/br_params.yaml`.

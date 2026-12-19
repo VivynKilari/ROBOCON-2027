@@ -1,0 +1,166 @@
+<?xml version="1.0"?>
+<!-- Placeholder Builder Robot. Every number comes from config/br_params.yaml. -->
+<robot name="br" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:arg name="params" default="$(find symbiote_description)/config/br_params.yaml"/>
+  <xacro:property name="p" value="${xacro.load_yaml('$(arg params)')}"/>
+  <xacro:property name="body" value="${p['body']}"/>
+  <xacro:property name="cam" value="${p['camera']}"/>
+  <xacro:property name="rng" value="${p['range_sensors']}"/>
+
+  <material name="body_grey"><color rgba="0.35 0.37 0.40 1"/></material>
+  <material name="sensor_black"><color rgba="0.05 0.05 0.05 1"/></material>
+  <material name="front_yellow"><color rgba="0.95 0.80 0.10 1"/></material>
+
+  <!-- A sensor frame on base_link; its +x axis is the viewing direction. -->
+  <xacro:macro name="sensor_joint" params="name pose">
+    <joint name="${name}_joint" type="fixed">
+      <parent link="base_link"/>
+      <child link="${name}_link"/>
+      <origin xyz="${pose['x']} ${pose['y']} ${pose['z']}"
+              rpy="${pose['roll']} ${pose['pitch']} ${pose['yaw']}"/>
+    </joint>
+  </xacro:macro>
+
+  <!-- Housing drawn behind the sensor frame, 5 mm proud so it is visible. -->
+  <xacro:macro name="housing" params="size">
+    <visual>
+      <origin xyz="${0.005 - size['x'] / 2} 0 0"/>
+      <geometry><box size="${size['x']} ${size['y']} ${size['z']}"/></geometry>
+      <material name="sensor_black"/>
+    </visual>
+  </xacro:macro>
+
+  <!-- Body -->
+  <link name="base_link">
+    <inertial>
+      <origin xyz="${body['com']['x']} ${body['com']['y']} ${body['com']['z']}"/>
+      <mass value="${body['mass']}"/>
+      <inertia ixx="${body['mass'] / 12 * (body['width']**2 + body['height']**2)}"
+               iyy="${body['mass'] / 12 * (body['length']**2 + body['height']**2)}"
+               izz="${body['mass'] / 12 * (body['length']**2 + body['width']**2)}"
+               ixy="0" ixz="0" iyz="0"/>
+    </inertial>
+    <visual name="body">
+      <origin xyz="0 0 ${body['height'] / 2}"/>
+      <geometry><box size="${body['length']} ${body['width']} ${body['height']}"/></geometry>
+      <material name="body_grey"/>
+    </visual>
+    <collision name="body">
+      <origin xyz="0 0 ${body['height'] / 2}"/>
+      <geometry><box size="${body['length']} ${body['width']} ${body['height']}"/></geometry>
+    </collision>
+  </link>
+  <gazebo reference="base_link">
+    <mu1>${body['friction']}</mu1>
+    <mu2>${body['friction']}</mu2>
+  </gazebo>
+
+  <!-- Yellow stripe on top marks the front edge. It is a link of its own because
+       RViz uses one material per link. -->
+  <link name="front_marker">
+    <visual>
+      <geometry><box size="0.06 ${body['width'] * 0.8} 0.01"/></geometry>
+      <material name="front_yellow"/>
+    </visual>
+  </link>
+  <joint name="front_marker_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="front_marker"/>
+    <origin xyz="${body['length'] / 2 - 0.05} 0 ${body['height']}"/>
+  </joint>
+
+  <!-- RGB-D camera (RealSense D435i) -->
+  <link name="camera_link"><xacro:housing size="${cam['size']}"/></link>
+  <xacro:sensor_joint name="camera" pose="${cam['pose']}"/>
+  <link name="camera_optical_frame"/>
+  <joint name="camera_optical_joint" type="fixed">
+    <parent link="camera_link"/>
+    <child link="camera_optical_frame"/>
+    <origin rpy="${-pi / 2} 0 ${-pi / 2}"/>
+  </joint>
+  <gazebo reference="camera_link">
+    <sensor name="camera" type="rgbd_camera">
+      <topic>br/camera</topic>
+      <gz_frame_id>camera_optical_frame</gz_frame_id>
+      <update_rate>${cam['rate']}</update_rate>
+      <always_on>true</always_on>
+      <camera name="camera">
+        <horizontal_fov>${cam['horizontal_fov']}</horizontal_fov>
+        <image>
+          <width>${cam['image_width']}</width>
+          <height>${cam['image_height']}</height>
+        </image>
+        <clip><near>0.1</near><far>50</far></clip>
+        <depth_camera>
+          <clip><near>${cam['depth_min']}</near><far>${cam['depth_max']}</far></clip>
+        </depth_camera>
+      </camera>
+    </sensor>
+  </gazebo>
+
+  <!-- IMU -->
+  <link name="imu_link"/>
+  <xacro:sensor_joint name="imu" pose="${p['imu']['pose']}"/>
+  <gazebo reference="imu_link">
+    <sensor name="imu" type="imu">
+      <topic>br/imu</topic>
+      <gz_frame_id>imu_link</gz_frame_id>
+      <update_rate>${p['imu']['rate']}</update_rate>
+      <always_on>true</always_on>
+    </sensor>
+  </gazebo>
+
+  <!-- Single-ray range sensors (TFmini). Type "lidar" is the CPU lidar, an exact
+       ray against collision shapes; "gpu_lidar" points 0.45 degrees off when it
+       has only one ray. gz aims a single ray at min_angle, so the sensor is
+       turned by half the beam angle to put the ray on the link's x axis. -->
+  <xacro:macro name="range_sensor" params="side">
+    <link name="range_${side}_link"><xacro:housing size="${rng['size']}"/></link>
+    <xacro:sensor_joint name="range_${side}" pose="${p['range_poses'][side]}"/>
+    <gazebo reference="range_${side}_link">
+      <sensor name="range_${side}" type="lidar">
+        <pose>0 0 0 0 0 ${rng['beam_angle'] / 2}</pose>
+        <topic>br/range_${side}</topic>
+        <gz_frame_id>range_${side}_link</gz_frame_id>
+        <update_rate>${rng['rate']}</update_rate>
+        <always_on>true</always_on>
+        <lidar>
+          <scan>
+            <horizontal>
+              <samples>1</samples>
+              <min_angle>${-rng['beam_angle'] / 2}</min_angle>
+              <max_angle>${rng['beam_angle'] / 2}</max_angle>
+            </horizontal>
+          </scan>
+          <range><min>${rng['min']}</min><max>${rng['max']}</max></range>
+          <noise>
+            <type>gaussian</type>
+            <mean>0</mean>
+            <stddev>${rng['noise_stddev']}</stddev>
+          </noise>
+        </lidar>
+      </sensor>
+    </gazebo>
+  </xacro:macro>
+  <xacro:range_sensor side="front"/>
+  <xacro:range_sensor side="left"/>
+  <xacro:range_sensor side="right"/>
+
+  <!-- Holonomic stand-in: sets the body velocity directly, no wheels. -->
+  <gazebo>
+    <plugin filename="gz-sim-velocity-control-system"
+            name="gz::sim::systems::VelocityControl">
+      <topic>br/cmd_vel</topic>
+    </plugin>
+    <plugin filename="gz-sim-odometry-publisher-system"
+            name="gz::sim::systems::OdometryPublisher">
+      <odom_frame>odom</odom_frame>
+      <robot_base_frame>base_link</robot_base_frame>
+      <odom_topic>br/odom</odom_topic>
+      <tf_topic>br/tf</tf_topic>
+      <odom_publish_frequency>${p['odometry']['rate']}</odom_publish_frequency>
+      <dimensions>3</dimensions>
+    </plugin>
+  </gazebo>
+</robot>

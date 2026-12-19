@@ -1,0 +1,122 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Class: rviz_default_plugins/Grid
+      Enabled: true
+      Value: true
+      Name: Field grid (1 m)
+      Cell Size: 1
+      Plane Cell Count: 11
+    - Class: rviz_default_plugins/RobotModel
+      Enabled: true
+      Value: true
+      Name: Builder Robot
+      Description Source: Topic
+      Description Topic:
+        Value: /robot_description
+        Durability Policy: Transient Local
+    - Class: rviz_default_plugins/TF
+      Enabled: true
+      Value: true
+      Name: TF
+      Marker Scale: 0.4
+    - Class: rviz_default_plugins/Odometry
+      Enabled: true
+      Value: true
+      Name: Odometry
+      Keep: 1
+      Covariance:
+        Value: false
+      Topic:
+        Value: /odom
+    - Class: rviz_default_plugins/Range
+      Enabled: true
+      Value: true
+      Name: Range front
+      Alpha: 0.7
+      Color: 255; 60; 60
+      Topic:
+        Value: /range/front
+        Depth: 50
+        Filter size: 50
+        Reliability Policy: Best Effort
+    - Class: rviz_default_plugins/Range
+      Enabled: true
+      Value: true
+      Name: Range left
+      Alpha: 0.7
+      Color: 255; 60; 60
+      Topic:
+        Value: /range/left
+        Depth: 50
+        Filter size: 50
+        Reliability Policy: Best Effort
+    - Class: rviz_default_plugins/Range
+      Enabled: true
+      Value: true
+      Name: Range right
+      Alpha: 0.7
+      Color: 255; 60; 60
+      Topic:
+        Value: /range/right
+        Depth: 50
+        Filter size: 50
+        Reliability Policy: Best Effort
+    - Class: rviz_default_plugins/PointCloud2
+      Enabled: false
+      Value: false
+      Name: Depth points (heavy, off by default)
+      Color Transformer: RGB8
+      Topic:
+        Value: /camera/depth/points
+        Reliability Policy: Best Effort
+    - Class: rviz_default_plugins/Image
+      Enabled: true
+      Value: true
+      Name: Colour image
+      Normalize Range: true
+      Topic:
+        Value: /camera/color/image_raw
+        Reliability Policy: Best Effort
+    - Class: rviz_default_plugins/Image
+      Enabled: true
+      Value: true
+      Name: Depth image
+      Normalize Range: false
+      Min Value: 0
+      Max Value: 6
+      Topic:
+        Value: /camera/depth/image_raw
+        Reliability Policy: Best Effort
+  Global Options:
+    Background Color: 90; 90; 90
+    Fixed Frame: odom
+    Frame Rate: 30
+  Tools:
+    - Class: rviz_default_plugins/MoveCamera
+    - Class: rviz_default_plugins/Select
+    - Class: rviz_default_plugins/Measure
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Name: Current View
+      Target Frame: base_link
+      Distance: 4
+      Pitch: 0.6
+      Yaw: 4.1
+      Focal Point:
+        X: 0
+        Y: 0
+        Z: 0.3
+Window Geometry:
+  Width: 1400
+  Height: 900
+  Displays:
+    collapsed: false
+  Colour image:
+    collapsed: false
+  Depth image:
+    collapsed: false

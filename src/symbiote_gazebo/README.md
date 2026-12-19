@@ -11,11 +11,16 @@ ros2 launch symbiote_gazebo arena.launch.py
 
 Without the GUI: add `gz_options:="-r -s"`.
 
+To include the robot, see [Builder Robot simulation](#builder-robot-simulation).
+
 | File | Purpose |
 |---|---|
 | `scripts/generate_world.py` | All dimensions and colours. Edit this one. |
 | `worlds/robocon2027.sdf` | Generated world. Do not edit by hand. |
-| `launch/arena.launch.py` | Opens the world. |
+| `launch/arena.launch.py` | Opens the world without a robot. |
+| `launch/br_sim.launch.py` | Arena, Builder Robot, ROS bridge and RViz. |
+| `config/br_bridge.yaml` | Topics bridged between ROS 2 and Gazebo. |
+| `rviz/br_sim.rviz` | RViz layout. |
 
 After editing the script, run `python3 scripts/generate_world.py` and rebuild.
 
@@ -24,6 +29,68 @@ After editing the script, run `python3 scripts/generate_world.py` and rebuild.
 
 Sources: Appendix V1.1 ("Fig") and Rulebook V1.1 ("RB"). Positions marked
 *derived* are sums of dimensions printed in the figures cited.
+
+## Builder Robot simulation
+
+```bash
+source ~/symbiote_ws/install/setup.bash
+ros2 launch symbiote_gazebo br_sim.launch.py
+```
+
+Drive it from a second terminal:
+
+```bash
+source ~/symbiote_ws/install/setup.bash
+ros2 run teleop_twist_keyboard teleop_twist_keyboard
+```
+
+Keep that terminal focused. `i` forward, `,` back, `j` / `l` turn, **Shift + `j` / `l`**
+sideways, `k` stop. Press `k` before quitting: the robot keeps its last command.
+`b` lowers the robot if it hovers; avoid `t`, which lifts it.
+
+| Launch argument | Default | Meaning |
+|---|---|---|
+| `start_zone` | `2` | Red Start/Retry Zone: `1` = corner, `2` = inner |
+| `yaw` | pi/2 | Start heading in radians; pi/2 faces the field |
+| `params` | `br_params.yaml` | Robot parameter file |
+| `rviz` | `true` | Open RViz |
+| `gz_options` | `-r` | gz sim flags; `"-r -s --headless-rendering"` runs without a window |
+
+Robot parameters and assumptions: [symbiote_description](../symbiote_description/README.md).
+
+### Start position
+
+| Zone | Centre x, y (m) | Source |
+|---|---|---|
+| 1, corner | -5.15, -5.15 | Fig 3.2a, mirrored to the Red side |
+| 2, inner | -4.35, -5.15 | Fig 3.2a, mirrored to the Red side |
+
+Assumed: the Rulebook lets the team choose the BR's zone, and states no heading. Zone 2
+is the default because a 0.7 m body touches the boundary on one side there, not two.
+
+### Topics
+
+| ROS 2 topic | Type | Frame |
+|---|---|---|
+| `/cmd_vel` (input) | `geometry_msgs/Twist` | `base_link` |
+| `/odom` | `nav_msgs/Odometry` | `odom` to `base_link` |
+| `/tf`, `/tf_static` | `tf2_msgs/TFMessage` | |
+| `/imu/data` | `sensor_msgs/Imu` | `imu_link` |
+| `/camera/color/image_raw` | `sensor_msgs/Image` | `camera_optical_frame` |
+| `/camera/color/camera_info` | `sensor_msgs/CameraInfo` | `camera_optical_frame` |
+| `/camera/depth/image_raw` | `sensor_msgs/Image`, 32FC1, metres | `camera_optical_frame` |
+| `/camera/depth/points` | `sensor_msgs/PointCloud2` | `camera_link` |
+| `/range/front`, `/range/left`, `/range/right` | `sensor_msgs/Range` | `range_*_link` |
+| `/clock` | `rosgraph_msgs/Clock` | |
+
+Your own nodes need `use_sim_time:=true`. Topic names carry no robot prefix; add one
+before a second robot joins the same simulation.
+
+### If it runs slowly
+
+Simulated sensor rates drop together with the simulation speed (bottom right in Gazebo).
+Use `rviz:=false`, or run without the Gazebo window, and leave the point cloud display
+in RViz off.
 
 ## Dimensions
 
