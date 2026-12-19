@@ -18,6 +18,9 @@ source install/setup.bash
 ros2 launch symbiote_gazebo arena.launch.py
 ```
 
+If `rosdep` says it is not initialised, run this once, then repeat the step:
+`sudo rosdep init && rosdep update`
+
 ## Layout
 
 | Path | Contents | Status |
