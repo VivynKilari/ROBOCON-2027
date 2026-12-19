@@ -30,6 +30,23 @@ SPEED_KEYS = (Qt.Key.Key_1, Qt.Key.Key_2, Qt.Key.Key_3)
 PAD_LEFT_X, PAD_LEFT_Y, PAD_RIGHT_X = 0, 1, 2
 PAD_B, PAD_BACK, PAD_SLOWER, PAD_FASTER = 1, 4, 9, 10
 
+# What the robot does by itself: command, button, key, gamepad button, help.
+SKILLS = (
+    ('grab', 'Grab (G)', Qt.Key.Key_G, 0,
+     'Take what lies in the Transfer Area. Gamepad: A'),
+    ('place', 'Place (P)', Qt.Key.Key_P, 2,
+     'Put it on the nearest spot, tower or pillar. Gamepad: X'),
+    ('flip', 'Flip (F)', Qt.Key.Key_F, 3,
+     'Turn the Sky Block of a tower close by to red. Gamepad: Y'),
+    ('climb', 'Climb (C)', Qt.Key.Key_C, 6,
+     'Go up to Level 2, or back down. Gamepad: Start'),
+)
+DELIVERIES = (
+    ('deliver pair', 'Earth pair', 'Two stacked Earth Blocks'),
+    ('deliver sky', 'Sky Block', 'One Sky Block'),
+    ('deliver mustika', 'Mustika', 'Straight into the clamp'),
+)
+
 STYLE = f"""
 QWidget {{ background: #10141d; color: {TEXT}; font-size: 14px; }}
 QFrame#panel {{ background: {PANEL}; border-radius: 12px; }}
@@ -41,6 +58,7 @@ QFrame#panel QPushButton, QPushButton {{
   background: #28324a; border: 2px solid {LINE}; border-radius: 8px;
   padding: 9px 12px; font-weight: 600; }}
 QFrame#panel QPushButton:hover, QPushButton:hover {{ background: #33405f; }}
+QFrame#panel QPushButton:disabled {{ color: {MUTED}; background: {PANEL}; }}
 QFrame#panel QPushButton:checked {{
   background: {ACCENT}; color: #10141d; border-color: {ACCENT}; }}
 QFrame#panel QPushButton#stop {{
@@ -82,6 +100,7 @@ class ControllerWindow(QWidget):
         self._build()
         link.on_restart = self.map.clear_trail
         link.on_image = self._show_image
+        link.on_skill = self._skill_changed
 
         self._timer = QTimer(self, interval=50)
         self._timer.timeout.connect(self.tick)
@@ -114,8 +133,9 @@ class ControllerWindow(QWidget):
         layout.setSpacing(12)
         layout.addLayout(top)
         layout.addLayout(middle, 3)
+        layout.addWidget(self._build_skills())
         layout.addWidget(self._build_controls(), 2)
-        self.resize(960, 820)
+        self.resize(960, 880)
 
     def _button(self, text, action, checkable=False, tip=''):
         button = QPushButton(text, checkable=checkable)
@@ -161,6 +181,25 @@ class ControllerWindow(QWidget):
         side.addWidget(panel(camera), 1)
         side.addWidget(panel(resets))
         return side
+
+    def _build_skills(self):
+        row = QHBoxLayout()
+        row.setSpacing(8)
+        row.addWidget(caption('Robot does it'))
+        self.skill_buttons = []
+        for command, text, _, _, tip in SKILLS:
+            button = self._button(
+                text, lambda command=command: self.run_skill(command), tip=tip)
+            self.skill_buttons.append(button)
+            row.addWidget(button, 1)
+        row.addSpacing(12)
+        row.addWidget(caption('Bring from the TR'))
+        for command, text, tip in DELIVERIES:
+            button = self._button(
+                text, lambda command=command: self.run_skill(command), tip=tip)
+            self.skill_buttons.append(button)
+            row.addWidget(button, 1)
+        return panel(row)
 
     def _build_controls(self):
         self.move_stick = Stick('Move')
@@ -225,16 +264,30 @@ class ControllerWindow(QWidget):
         self._pad_blocked = True
         self._idle_sends = 0
         self._release()
+        self.link.run_skill('cancel')
+
+    def run_skill(self, command):
+        """Let the robot do something by itself."""
+        if self.link.busy:
+            return
+        if not self.link.run_skill(command):
+            self._say('The skills program is not running')
+
+    def _skill_changed(self, state, text):
+        if state == 'failed':
+            self._say(text, 5)
 
     def robot_to_start(self):
-        """Brake, then put the robot back in its start zone."""
+        """Brake and fold up, then put the robot back in its start zone."""
         self.stop()
-        self._return_at = time.monotonic() + 1.5
+        self.link.run_skill('reset')
+        self._return_at = time.monotonic() + 4
 
     def reset_match(self):
         """Put everything back."""
         self.stop()
         self._return_at = None
+        self.link.run_skill('reset')
         if not self.link.reset_match():
             self._say('The simulation is not answering')
 
@@ -243,8 +296,8 @@ class ControllerWindow(QWidget):
         self.move_stick.release()
         self.turn_stick.release()
 
-    def _say(self, text):
-        self._note = (text, time.monotonic() + 3)
+    def _say(self, text, seconds=3):
+        self._note = (text, time.monotonic() + seconds)
 
     def _toggle_camera(self):
         on = self.camera_button.isChecked()
@@ -276,6 +329,8 @@ class ControllerWindow(QWidget):
             self.robot_to_start()
         elif key in SPEED_KEYS:
             self.set_mode(SPEED_KEYS.index(key))
+        elif key in (skill[2] for skill in SKILLS):
+            self.run_skill(next(s[0] for s in SKILLS if s[2] == key))
         else:
             super().keyPressEvent(event)
 
@@ -306,6 +361,9 @@ class ControllerWindow(QWidget):
             self.set_mode(self.mode - 1)
         if PAD_FASTER in pressed:
             self.set_mode(self.mode + 1)
+        for command, _, _, button, _ in SKILLS:
+            if button in pressed:
+                self.run_skill(command)
         sticks = driving.shape_stick(
             -pad.axes[PAD_LEFT_X], pad.axes[PAD_LEFT_Y], pad.axes[PAD_RIGHT_X])
         self._pad_blocked = self._pad_blocked and not sticks.idle
@@ -322,7 +380,9 @@ class ControllerWindow(QWidget):
             keys, self._read_gamepad())
         if self._return_at is not None:
             sticks = driving.Sticks()
-            if self.link.speed < 0.02 or time.monotonic() > self._return_at:
+            # With its legs out, the robot would be put into the floor.
+            ready = self.link.speed < 0.02 and not self.link.legs_out
+            if ready or time.monotonic() > self._return_at:
                 self._return_at = None
                 self.map.clear_trail()
                 if not self.link.robot_to_start():
@@ -333,6 +393,12 @@ class ControllerWindow(QWidget):
         self._refresh()
 
     def _drive(self, sticks):
+        if self.link.busy:
+            # Taking the sticks takes over from the robot.
+            if not sticks.idle:
+                self.link.run_skill('cancel')
+            self._idle_sends = 11
+            return
         # When idle, send a few stops and then leave cmd_vel to other programs.
         self._idle_sends = self._idle_sends + 1 if sticks.idle else 0
         if self._idle_sends > 10:
@@ -353,6 +419,8 @@ class ControllerWindow(QWidget):
             text, colour = 'The simulation is paused', WARN
         elif not live:
             text, colour = 'Waiting for the simulation', WARN
+        elif link.busy:
+            text, colour = f'Doing: {link.skill[1]}. Move a stick to take over', WARN
         elif link.tipped:
             text, colour = 'The robot fell over. Press R to put it back', BAD
         else:
@@ -361,6 +429,9 @@ class ControllerWindow(QWidget):
         if text != self.status.text():
             self.status.setText(text)
             self.status.setStyleSheet(colour)
+
+        for button in self.skill_buttons:
+            button.setEnabled(live and not link.busy)
 
         def value(key, text):
             self.values[key].setText(text if live else '–')

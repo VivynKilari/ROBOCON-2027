@@ -28,6 +28,20 @@ simulation is on the left, the controller on the right.
 
 <sub>Shown at 1.5× speed. [Full-quality video](docs/media/drive.mp4)</sub>
 
+## 🏗️ See it build
+
+It stacks two Earth Blocks on Level 2, climbs up without stairs and puts the Sky Block on
+top, red side up. Each of these skills is one button; you only drive in between.
+
+![The Builder Robot builds a Complete Tower](docs/media/tower.gif)
+
+Then it takes the Mustika up to the Central Pillar:
+
+![The Builder Robot puts the Mustika on the Central Pillar](docs/media/enshrine.gif)
+
+<sub>Shown at 3× speed. Full quality: [tower](docs/media/tower.mp4), [Mustika](docs/media/enshrine.mp4).
+The Transfer Robot does not exist yet, so the blocks and the ball simply appear.</sub>
+
 ## 🚀 Quick start
 
 You need ROS 2 Lyrical with Gazebo Sim 10.
@@ -83,6 +97,8 @@ All options and topics are in [symbiote_gazebo](src/symbiote_gazebo/README.md).
 | **Stop** | `Space` | B |
 | **Speed** | `1` `2` `3` | Shoulders |
 | **Back to start** | `R` | Back |
+| **Grab, Place** | `G` `P` | A, X |
+| **Flip, Climb** | `F` `C` | Y, Start |
 
 Or drag the on-screen sticks with the mouse.
 
@@ -125,18 +141,25 @@ The Earth Blocks are evenly spaced for now, because the rules let each team choo
 
 ## 🦾 The robot
 
-<img src="docs/media/robot.png" alt="The placeholder Builder Robot" width="420" align="right">
+<img src="docs/media/robot.png" alt="The Builder Robot" width="420" align="right">
 
-The Builder Robot is a **placeholder box** for now: 0.7 m on each side, the largest size
-the rules allow at the start, and 25 kg. Its drive and sensors already work, so navigation
-and perception can start before the real design is ready.
+A concept for Mechanical to build from: a low deck with one clamp that does every job. It
+starts inside the 0.7 m cube the rules allow and weighs 31 kg, leaving 29 kg for the
+Transfer Robot. The reasons, the alternatives and the open questions are in the
+[design document](docs/design/builder_robot.md).
 
-| It has | Publishes |
+| Part | What it does |
+|---|---|
+| **Legs** | Four lifting wheels take it up the 0.3 m step to Level 2 |
+| **Mast and arms** | Reach 0.65 m forward and up to the Central Pillar |
+| **Clamp** | Holds Earth Blocks, Sky Blocks and the Mustika, and turns them over |
+
+| Sensor | Publishes |
 |---|---|
 | Colour and depth camera (D435i) | Images, point cloud |
 | 3 range sensors (TFmini) | Distance: front, left, right |
 | IMU | Orientation, acceleration |
-| Drive in any direction | Odometry |
+| Wheels | Odometry |
 
 **Mechanical and Electronics:** every size, mass and sensor position is in one file,
 [`br_params.yaml`](src/symbiote_description/config/br_params.yaml). Change the number,
@@ -168,11 +191,15 @@ Automatic tests drive into the boundary, the stairs and the Level 1 wall to keep
 ```mermaid
 flowchart LR
     you(["🧑 Mouse, keyboard<br/>or gamepad"]) --> teleop["symbiote_teleop<br/>controller window"]
+    teleop --> skills["symbiote_behavior<br/>grab, place, flip, climb"]
+    skills --> cmd
+    skills --> joints(["/joint_command"])
+    joints --> bridge
     nav["symbiote_navigation<br/>(not started)"] -.-> cmd
     teleop --> cmd(["/cmd_vel"])
     cmd --> bridge["ROS ↔ Gazebo bridge"]
     subgraph gazebo ["Gazebo"]
-        drive["holonomic_drive<br/>plugin"] --> robot["Builder Robot"]
+        drive["Drive, joint and<br/>grip plugins"] --> robot["Builder Robot"]
         robot <--> arena["Arena and blocks"]
         robot --> sensors["Camera, IMU,<br/>range sensors, odometry"]
     end
@@ -184,12 +211,12 @@ flowchart LR
 
 | Package | What it does | Status |
 |---|---|---|
-| [`symbiote_gazebo`](src/symbiote_gazebo/README.md) | Arena, drive plugin, launch files | ✅ Working |
-| [`symbiote_description`](src/symbiote_description/README.md) | Robot model and its parameter file | 🟡 Placeholder robot |
+| [`symbiote_gazebo`](src/symbiote_gazebo/README.md) | Arena, robot plugins, launch files | ✅ Working |
+| [`symbiote_description`](src/symbiote_description/README.md) | Robot model and its parameter file | ✅ Concept design |
 | [`symbiote_teleop`](src/symbiote_teleop/README.md) | Controller window | ✅ Working |
 | `symbiote_navigation` | Driving on its own | ⬜ Not started |
 | `symbiote_perception` | Finding blocks and the Mustika | ⬜ Not started |
-| `symbiote_behavior` | Match strategy | ⬜ Not started |
+| [`symbiote_behavior`](src/symbiote_behavior/README.md) | Skills, later the match strategy | 🟡 Skills work |
 
 ## 🗺️ What's next
 
@@ -197,13 +224,14 @@ flowchart LR
 - [x] Robot that drives, with all its sensors in ROS 2
 - [x] Realistic collisions, and a reset that works
 - [x] Controller for mouse, keyboard and gamepad
-- [ ] Real Builder Robot design
+- [x] Builder Robot design that can grab, place, flip and climb
 - [ ] Opponent robots that play on their own
 - [ ] A better-looking arena
 - [ ] Swerve drive instead of the simplified drive
 - [ ] Navigation, perception and match strategy
 
-**Known limits:** the robot cannot climb the stairs, the drive has no wheel slip or motor
+**Known limits:** the robot cannot climb the stairs, a closed clamp never slips,
+block positions come from the simulator instead of the camera, the drive has no wheel slip or motor
 model, and the odometry is perfect, unlike on a real robot. The gamepad has only been
 tested with simulated input.
 
