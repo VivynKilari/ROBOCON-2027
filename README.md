@@ -1,0 +1,44 @@
+# ROBOCON 2027
+
+ROS 2 workspace for ABU Robocon 2027, "The Pursuit of Mustika Nusantara".
+
+![Simulated arena](docs/images/arena_overview.png)
+
+## Quick start
+
+Developed with ROS 2 Lyrical and Gazebo Sim 10.
+
+```bash
+git clone https://github.com/VivynKilari/ROBOCON-2027.git ~/symbiote_ws
+cd ~/symbiote_ws
+source /opt/ros/lyrical/setup.bash
+rosdep install --from-paths src --ignore-src -y
+colcon build
+source install/setup.bash
+ros2 launch symbiote_gazebo arena.launch.py
+```
+
+## Layout
+
+| Path | Contents | Status |
+|---|---|---|
+| [`src/symbiote_gazebo`](src/symbiote_gazebo/README.md) | Arena world, launch file, table of all dimensions | Working |
+| `src/symbiote_description` | Robot models | Not started |
+| `src/symbiote_navigation` | Navigation | Not started |
+| `src/symbiote_perception` | Perception | Not started |
+| `src/symbiote_behavior` | Behaviour | Not started |
+| [`docs`](docs/README.md) | Where to get the rulebook, images | |
+
+`build/`, `install/` and `log/` are created by colcon and are not committed.
+
+## Working together
+
+1. Update first: `git switch main && git pull`
+2. Make a branch: `git switch -c <package>/<short-topic>`, e.g. `navigation/ramp-approach`
+3. Build and test: `colcon build && colcon test && colcon test-result --verbose`
+4. Push the branch and open a pull request into `main`.
+
+Name new packages `symbiote_<purpose>`, and files and folders in `snake_case`.
+
+To change the arena, edit `src/symbiote_gazebo/scripts/generate_world.py`, not the
+generated `.sdf` file.

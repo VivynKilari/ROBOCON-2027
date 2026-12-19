@@ -1,0 +1,11 @@
+# colcon output
+build/
+install/
+log/
+
+# Python
+__pycache__/
+*.pyc
+
+# Official ABU documents: download them, see docs/README.md
+*.pdf
