@@ -30,7 +30,10 @@ value, entered from memory, so confirm it; **Assumed** = placeholder to be repla
 | `body.length`, `width`, `height` | 0.7, 0.7, 0.7 | Brief; Rulebook 11.5 limit | Mechanical |
 | `body.mass` | 25 | Brief; Rulebook 11.8 allows 60 for BR + TR | Mechanical |
 | `body.com` | 0, 0, 0.35 | Assumed: centre of the box | Mechanical |
-| `body.friction` | 0 | Assumed: see Drive | nobody, simulation only |
+| `wheels.radius`, `inset`, `clearance` | 0.05, 0.06, 0.04 | Assumed | Mechanical |
+| `drive.max_force`, `max_torque` | 150 N, 40 Nm | Assumed: pushes 0.6 times its own weight | Mechanical |
+| `drive.max_acceleration`, `max_yaw_acceleration` | 2.5, 8 | Assumed | Mechanical |
+| `drive.timeout` | 0.5 | Assumed | Electronics |
 | `camera.pose` | x 0.35, y 0, z 0.60, pitch 0.35 (20° down) | Assumed | Electronics |
 | `camera.size` | 0.025 x 0.090 x 0.025 | Datasheet, D435i | Electronics |
 | `camera.horizontal_fov` | 1.204 (69°) | Datasheet, D435i colour camera | Electronics |
@@ -55,21 +58,21 @@ Height 0.07 for the range sensors is above the 0.05 dividers and below the top o
 ## Assumptions
 
 **Body**
-- One solid box; the inertia is that of a uniform box, centred on `body.com`.
+- One solid box above four balls; the inertia is that of a uniform box, centred on `body.com`.
 - At 0.7 m the body exactly fills a Start/Retry Zone, with no clearance. The real robot
   needs some: Rulebook 11.5 says it must *strictly* fit.
 - The yellow stripe marks the front. It and the sensor housings stand out 5 mm; they are
   visual only and do not collide.
 
-**Drive (VelocityControl, no wheels)**
-- The plugin sets the body velocity directly. There is no acceleration limit, wheel
-  slip or motor limit, so do not tune controllers on it.
-- The body slides on the floor with zero friction in place of wheels.
-- **It keeps the last command for ever.** There is no timeout; always send a zero.
-- **It overrides gravity.** Driven off an edge, or lifted by a collision, the robot hovers.
-  Send a negative `linear.z` (key `b` in teleop) to bring it down.
-- It climbs the ramp, but settles on the slope only loosely. The stairs are not supported.
-- It pushes with unlimited force.
+**Drive (a limited push, no wheel modules)**
+- The plugin `holonomic_drive` in `symbiote_gazebo` pushes the body towards the commanded
+  velocity. Acceleration, force and torque are limited by the `drive` parameters.
+- Four frictionless balls carry the robot. It pushes only while one of them touches
+  something, so it falls off edges normally and cannot drive when it lies on its side.
+- There is no wheel slip, steering delay or motor model. Do not tune final controllers
+  on it.
+- It brakes when no command arrives for `drive.timeout` seconds.
+- It climbs the ramp. The stairs are not supported: it can get stuck on them.
 
 **Sensors**
 - Colour and depth come from one viewpoint with one field of view. On a real D435i they
