@@ -18,7 +18,10 @@ To include the robot, see [Builder Robot simulation](#builder-robot-simulation).
 | `scripts/generate_world.py` | All dimensions and colours. Edit this one. |
 | `worlds/robocon2027.sdf` | Generated world. Do not edit by hand. |
 | `launch/arena.launch.py` | Opens the world without a robot. |
-| `launch/br_sim.launch.py` | Arena, Builder Robot, ROS bridge and RViz. |
+| `launch/br_sim.launch.py` | Arena, Builder Robot, ROS bridge, controller and RViz. |
+| `src/holonomic_drive.cpp` | Gazebo plugin that drives the robot. |
+| `symbiote_gazebo/robot_world.py` | Puts the robot into the world file, so a reset keeps it. |
+| `test/test_drive.py` | Drives into obstacles and up the ramp, and checks the result. |
 | `config/br_bridge.yaml` | Topics bridged between ROS 2 and Gazebo. |
 | `rviz/br_sim.rviz` | RViz layout. |
 
@@ -37,23 +40,22 @@ source ~/symbiote_ws/install/setup.bash
 ros2 launch symbiote_gazebo br_sim.launch.py
 ```
 
-Drive it from a second terminal:
+This opens Gazebo and the [controller window](../symbiote_teleop/README.md), which
+drives the robot by mouse, keyboard or gamepad and has the reset buttons. Gazebo's own
+reset button works too; if the simulation is paused afterwards, press *Resume* in the
+controller.
 
-```bash
-source ~/symbiote_ws/install/setup.bash
-ros2 run teleop_twist_keyboard teleop_twist_keyboard
-```
-
-Keep that terminal focused. `i` forward, `,` back, `j` / `l` turn, **Shift + `j` / `l`**
-sideways, `k` stop. Press `k` before quitting: the robot keeps its last command.
-`b` lowers the robot if it hovers; avoid `t`, which lifts it.
+To drive from a terminal instead, add `controller:=false` and run
+`ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args -p repeat_rate:=10.0`.
+The repeat rate is needed because the robot stops after 0.5 s without a command.
 
 | Launch argument | Default | Meaning |
 |---|---|---|
 | `start_zone` | `2` | Red Start/Retry Zone: `1` = corner, `2` = inner |
 | `yaw` | pi/2 | Start heading in radians; pi/2 faces the field |
 | `params` | `br_params.yaml` | Robot parameter file |
-| `rviz` | `true` | Open RViz |
+| `controller` | `true` | Open the controller window and read a gamepad |
+| `rviz` | `false` | Open RViz (slows the simulation down) |
 | `gz_options` | `-r` | gz sim flags; `"-r -s --headless-rendering"` runs without a window |
 
 Robot parameters and assumptions: [symbiote_description](../symbiote_description/README.md).
@@ -89,8 +91,7 @@ before a second robot joins the same simulation.
 ### If it runs slowly
 
 Simulated sensor rates drop together with the simulation speed (bottom right in Gazebo).
-Use `rviz:=false`, or run without the Gazebo window, and leave the point cloud display
-in RViz off.
+Leave RViz and the controller's camera picture off, or run without the Gazebo window.
 
 ## Dimensions
 

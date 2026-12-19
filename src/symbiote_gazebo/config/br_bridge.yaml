@@ -64,3 +64,12 @@
   ros_type_name: sensor_msgs/msg/Range
   gz_type_name: gz.msgs.LaserScan
   direction: GZ_TO_ROS
+# Services, used by the controller's reset buttons.
+- service_name: /world/robocon2027/control
+  ros_type_name: ros_gz_interfaces/srv/ControlWorld
+  gz_req_type_name: gz.msgs.WorldControl
+  gz_rep_type_name: gz.msgs.Boolean
+- service_name: /world/robocon2027/set_pose
+  ros_type_name: ros_gz_interfaces/srv/SetEntityPose
+  gz_req_type_name: gz.msgs.Pose
+  gz_rep_type_name: gz.msgs.Boolean

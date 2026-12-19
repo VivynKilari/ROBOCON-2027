@@ -5,6 +5,8 @@
   <xacro:arg name="params" default="$(find symbiote_description)/config/br_params.yaml"/>
   <xacro:property name="p" value="${xacro.load_yaml('$(arg params)')}"/>
   <xacro:property name="body" value="${p['body']}"/>
+  <xacro:property name="whl" value="${p['wheels']}"/>
+  <xacro:property name="drv" value="${p['drive']}"/>
   <xacro:property name="cam" value="${p['camera']}"/>
   <xacro:property name="rng" value="${p['range_sensors']}"/>
 
@@ -31,6 +33,21 @@
     </visual>
   </xacro:macro>
 
+  <!-- Frictionless ball that carries the robot; the drive plugin does the pushing. -->
+  <xacro:macro name="wheel" params="name x y">
+    <xacro:property name="wheel_xyz"
+                    value="${x * (body['length'] / 2 - whl['inset'])} ${y * (body['width'] / 2 - whl['inset'])} ${whl['radius']}"/>
+    <visual name="wheel_${name}">
+      <origin xyz="${wheel_xyz}"/>
+      <geometry><sphere radius="${whl['radius']}"/></geometry>
+      <material name="sensor_black"/>
+    </visual>
+    <collision>
+      <origin xyz="${wheel_xyz}"/>
+      <geometry><sphere radius="${whl['radius']}"/></geometry>
+    </collision>
+  </xacro:macro>
+
   <!-- Body -->
   <link name="base_link">
     <inertial>
@@ -42,18 +59,24 @@
                ixy="0" ixz="0" iyz="0"/>
     </inertial>
     <visual name="body">
-      <origin xyz="0 0 ${body['height'] / 2}"/>
-      <geometry><box size="${body['length']} ${body['width']} ${body['height']}"/></geometry>
+      <origin xyz="0 0 ${(body['height'] + whl['clearance']) / 2}"/>
+      <geometry><box size="${body['length']} ${body['width']} ${body['height'] - whl['clearance']}"/></geometry>
       <material name="body_grey"/>
     </visual>
-    <collision name="body">
-      <origin xyz="0 0 ${body['height'] / 2}"/>
-      <geometry><box size="${body['length']} ${body['width']} ${body['height']}"/></geometry>
+    <collision>
+      <origin xyz="0 0 ${(body['height'] + whl['clearance']) / 2}"/>
+      <geometry><box size="${body['length']} ${body['width']} ${body['height'] - whl['clearance']}"/></geometry>
     </collision>
+    <xacro:wheel name="front_left" x="1" y="1"/>
+    <xacro:wheel name="front_right" x="1" y="-1"/>
+    <xacro:wheel name="rear_left" x="-1" y="1"/>
+    <xacro:wheel name="rear_right" x="-1" y="-1"/>
   </link>
+  <!-- Only reaches collisions WITHOUT a name: the URDF converter drops the friction
+       of named ones, and the robot then sticks to the floor. -->
   <gazebo reference="base_link">
-    <mu1>${body['friction']}</mu1>
-    <mu2>${body['friction']}</mu2>
+    <mu1>0</mu1>
+    <mu2>0</mu2>
   </gazebo>
 
   <!-- Yellow stripe on top marks the front edge. It is a link of its own because
@@ -147,11 +170,16 @@
   <xacro:range_sensor side="left"/>
   <xacro:range_sensor side="right"/>
 
-  <!-- Holonomic stand-in: sets the body velocity directly, no wheels. -->
+  <!-- Holonomic stand-in for the swerve drive: a limited push on the body. -->
   <gazebo>
-    <plugin filename="gz-sim-velocity-control-system"
-            name="gz::sim::systems::VelocityControl">
+    <plugin filename="holonomic_drive" name="symbiote_gazebo::HolonomicDrive">
       <topic>br/cmd_vel</topic>
+      <link>base_link</link>
+      <max_force>${drv['max_force']}</max_force>
+      <max_torque>${drv['max_torque']}</max_torque>
+      <max_acceleration>${drv['max_acceleration']}</max_acceleration>
+      <max_yaw_acceleration>${drv['max_yaw_acceleration']}</max_yaw_acceleration>
+      <timeout>${drv['timeout']}</timeout>
     </plugin>
     <plugin filename="gz-sim-odometry-publisher-system"
             name="gz::sim::systems::OdometryPublisher">

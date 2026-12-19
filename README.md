@@ -18,8 +18,10 @@ source install/setup.bash
 ros2 launch symbiote_gazebo br_sim.launch.py
 ```
 
-This opens the arena with the Builder Robot, and RViz. Driving it, launch options and
-topics are in [symbiote_gazebo](src/symbiote_gazebo/README.md#builder-robot-simulation).
+This opens the arena with the Builder Robot, and a window to drive it with the mouse,
+`W A S D` or a gamepad: see [symbiote_teleop](src/symbiote_teleop/README.md). Launch
+options and topics are in
+[symbiote_gazebo](src/symbiote_gazebo/README.md#builder-robot-simulation).
 For the arena alone, launch `arena.launch.py` instead.
 
 If `rosdep` says it is not initialised, run this once, then repeat the step:
@@ -31,6 +33,7 @@ If `rosdep` says it is not initialised, run this once, then repeat the step:
 |---|---|---|
 | [`src/symbiote_gazebo`](src/symbiote_gazebo/README.md) | Arena world, simulation launch files, table of all dimensions | Working |
 | [`src/symbiote_description`](src/symbiote_description/README.md) | Robot models and their parameter file | Placeholder Builder Robot |
+| [`src/symbiote_teleop`](src/symbiote_teleop/README.md) | Controller window for driving | Working |
 | `src/symbiote_navigation` | Navigation | Not started |
 | `src/symbiote_perception` | Perception | Not started |
 | `src/symbiote_behavior` | Behaviour | Not started |
