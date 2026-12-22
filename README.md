@@ -206,7 +206,7 @@ flowchart LR
     bridge --> drive
     sensors --> bridge2["ROS ↔ Gazebo bridge"]
     bridge2 --> teleop
-    bridge2 -.-> perception["symbiote_perception<br/>(not started)"]
+    bridge2 -.-> perception["symbiote_perception<br/>(dataset only)"]
 ```
 
 | Package | What it does | Status |
@@ -215,7 +215,7 @@ flowchart LR
 | [`symbiote_description`](src/symbiote_description/README.md) | Robot model and its parameter file | ✅ Concept design |
 | [`symbiote_teleop`](src/symbiote_teleop/README.md) | Controller window | ✅ Working |
 | `symbiote_navigation` | Driving on its own | ⬜ Not started |
-| `symbiote_perception` | Finding blocks and the Mustika | ⬜ Not started |
+| [`symbiote_perception`](src/symbiote_perception/README.md) | Finding blocks and the Mustika | 🟡 Training dataset |
 | [`symbiote_behavior`](src/symbiote_behavior/README.md) | Skills, later the match strategy | 🟡 Skills work |
 
 ## 🗺️ What's next
@@ -228,10 +228,11 @@ flowchart LR
 - [ ] Opponent robots that play on their own
 - [ ] A better-looking arena
 - [ ] Swerve drive instead of the simplified drive
-- [ ] Navigation, perception and match strategy
+- [ ] Navigation, a detector trained on the [dataset](src/symbiote_perception/README.md#dataset), and match strategy
 
 **Known limits:** the robot cannot climb the stairs, a closed clamp never slips,
-block positions come from the simulator instead of the camera, the drive has no wheel slip or motor
+block positions come from the simulator instead of the camera (there is a
+[dataset](src/symbiote_perception/README.md#dataset) to train a detector, but no detector yet), the drive has no wheel slip or motor
 model, and the odometry is perfect, unlike on a real robot. The gamepad has only been
 tested with simulated input.
 
