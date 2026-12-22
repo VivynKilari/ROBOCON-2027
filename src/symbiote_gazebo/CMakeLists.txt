@@ -39,7 +39,7 @@ if(BUILD_TESTING)
   ament_lint_auto_find_test_dependencies()
 
   find_package(ament_cmake_pytest REQUIRED)
-  foreach(test test_drive test_skills)
+  foreach(test test_drive test_match test_skills)
     ament_add_pytest_test(${test} test/${test}.py TIMEOUT 600
       APPEND_ENV GZ_SIM_SYSTEM_PLUGIN_PATH=$<TARGET_FILE_DIR:holonomic_drive>)
   endforeach()

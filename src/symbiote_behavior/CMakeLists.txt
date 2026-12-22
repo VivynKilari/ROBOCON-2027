@@ -10,7 +10,16 @@ find_package(ament_cmake REQUIRED)
 find_package(ament_cmake_python REQUIRED)
 
 ament_python_install_package(${PROJECT_NAME})
-install(PROGRAMS scripts/skills DESTINATION lib/${PROJECT_NAME})
+install(PROGRAMS
+  scripts/fake_gripper
+  scripts/match
+  scripts/sim_crew
+  scripts/sim_detector
+  scripts/sim_navigation
+  scripts/skills
+  scripts/state_diagram
+  DESTINATION lib/${PROJECT_NAME}
+)
 
 if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)
@@ -24,7 +33,9 @@ if(BUILD_TESTING)
   ament_lint_auto_find_test_dependencies()
 
   find_package(ament_cmake_pytest REQUIRED)
-  ament_add_pytest_test(test_field test/test_field.py)
+  foreach(test test_field test_machine test_rules)
+    ament_add_pytest_test(${test} test/${test}.py)
+  endforeach()
 endif()
 
 ament_package()
