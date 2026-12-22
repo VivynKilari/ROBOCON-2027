@@ -1,0 +1,8 @@
+# Call a Retry for the Builder Robot.
+string START = start
+string L1 = l1
+
+string zone                         # START or L1; L1 only after having been on Level 1
+---
+bool success
+string message

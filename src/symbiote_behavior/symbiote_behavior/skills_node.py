@@ -73,6 +73,13 @@ class RosBody(Body):
     def _objects(self, msg):
         self._latest = msg
 
+    def odometry(self, msg):
+        """Take over the robot's pose and the time."""
+        p, q, stamp = msg.pose.pose.position, msg.pose.pose.orientation, msg.header.stamp
+        self.now = stamp.sec + stamp.nanosec * 1e-9
+        self.pose = (p.x, p.y, p.z, math.atan2(
+            2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y ** 2 + q.z ** 2)))
+
     def _joint_states(self, msg):
         self.joints = dict(zip(msg.name, msg.position))
 
@@ -91,14 +98,17 @@ class RosBody(Body):
         """Hold objects to the clamp, or let go."""
         self._grip.publish(String(data=' '.join(names)))
 
-    def put(self, name, x, y, z, pitch):
+    def put(self, name, x, y, z, pitch, yaw=0.0):
         """Move an object in the simulator."""
         request = SetEntityPose.Request()
         request.entity.name, request.entity.type = name, Entity.MODEL
         position = request.pose.position
         position.x, position.y, position.z = float(x), float(y), float(z)
-        request.pose.orientation.y = math.sin(pitch / 2)
-        request.pose.orientation.w = math.cos(pitch / 2)
+        turn = request.pose.orientation                 # first pitch, then yaw
+        turn.x = -math.sin(pitch / 2) * math.sin(yaw / 2)
+        turn.y = math.sin(pitch / 2) * math.cos(yaw / 2)
+        turn.z = math.cos(pitch / 2) * math.sin(yaw / 2)
+        turn.w = math.cos(pitch / 2) * math.cos(yaw / 2)
         self._set_pose.call_async(request)
 
 
@@ -158,12 +168,9 @@ class SkillsNode(Node):
     def _odometry(self, msg):
         # Each new position moves the skill on by one step, so it follows the
         # simulator's time and waits while the simulation is paused.
-        now = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
-        restarted = now < self.body.now - 0.5
-        self.body.now = now
-        p, q = msg.pose.pose.position, msg.pose.pose.orientation
-        self.body.pose = (p.x, p.y, p.z, math.atan2(
-            2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y ** 2 + q.z ** 2)))
+        before = self.body.now
+        self.body.odometry(msg)
+        restarted = self.body.now < before - 0.5
         if restarted:
             self._cancel()
             self.skills.reset()
