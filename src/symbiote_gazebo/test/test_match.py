@@ -1,6 +1,7 @@
 """Play the first version of the match in the simulator, with interruptions."""
 
 import csv
+from importlib.util import find_spec
 import math
 import os
 import signal
@@ -9,7 +10,10 @@ import time
 
 import pytest
 
-pytest.importorskip('nav2_msgs', reason='Nav2 is not installed, see the README')
+# Not importorskip: ROS's pytest plugin imports every file in this folder, and a skip during
+# the import would stop the other tests as well.
+pytestmark = pytest.mark.skipif(
+    find_spec('nav2_msgs') is None, reason='Nav2 is not installed, see the README')
 # Keeps the test apart from a simulation that is already open on this computer.
 os.environ['GZ_PARTITION'] = f'test_match_{os.getpid()}'
 os.environ['ROS_DOMAIN_ID'] = '78'
