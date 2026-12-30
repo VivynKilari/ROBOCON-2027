@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+"""Make a labelled picture dataset from the simulated arena. See the README."""
+
+import argparse
+from dataclasses import asdict
+import json
+import math
+import os
+from pathlib import Path
+import random
+import shutil
+import sys
+import time
+import traceback
+
+import cv2
+import numpy as np
+from symbiote_perception.dataset import labels, scene, world
+from symbiote_perception.dataset.render import boxes, depth_mm, Gazebo, GazeboError, image, Rig
+
+PARTS = ('images', 'depth', 'labels')
+SPLITS = [name for name, _ in labels.SPLITS]
+MADE = PARTS + ('data.yaml', 'stats.json', 'scenes.jsonl', 'world.sdf', 'gazebo.log')
+
+
+def arguments():
+    """Read the command line."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--count', type=int, default=6000, help='number of pictures')
+    parser.add_argument('--out', type=Path, default=Path.home() / 'symbiote_dataset')
+    parser.add_argument('--seed', type=int, default=0)
+    parser.add_argument('--views', type=int, default=scene.VIEWS, help='pictures per scene')
+    parser.add_argument('--overwrite', action='store_true', help='replace an existing dataset')
+    parser.add_argument('--timeout', type=float, default=120.0,
+                        help='seconds to wait for Gazebo to start')
+    return parser.parse_args()
+
+
+def prepare(out, overwrite):
+    """Make the folders; refuse to mix with an older dataset."""
+    if out.exists() and any(out.iterdir()):
+        if not overwrite:
+            sys.exit(f'{out} is not empty. Use --overwrite to replace the dataset in it.')
+        for name in MADE:
+            path = out / name
+            if path.is_dir():
+                shutil.rmtree(path)
+            elif path.exists():
+                path.unlink()
+    for part in PARTS:
+        for split in SPLITS:
+            (out / part / split).mkdir(parents=True, exist_ok=True)
+
+
+def save(out, split, name, frame):
+    """Write one picture, its depth and its labels; return the number of boxes."""
+    rgb = image(frame['rgb'])
+    height, width = rgb.shape[:2]
+    cv2.imwrite(str(out / 'images' / split / f'{name}.png'), cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR))
+    cv2.imwrite(str(out / 'depth' / split / f'{name}.png'), depth_mm(frame['depth']))
+    segmentation = image(frame['segmentation'])[..., 0]
+
+    def count(label, box):
+        x0, y0 = max(int(box[0]), 0), max(int(box[1]), 0)
+        x1, y1 = min(int(math.ceil(box[2])), width - 1), min(int(math.ceil(box[3])), height - 1)
+        return int(np.count_nonzero(segmentation[y0:y1 + 1, x0:x1 + 1] == label))
+
+    lines = [labels.yolo_line(cls, box, width, height) for cls, box in
+             labels.boxes(boxes(frame['visible']), boxes(frame['full']), count)]
+    lines = [line for line in lines if line]
+    (out / 'labels' / split / f'{name}.txt').write_text(''.join(f'{x}\n' for x in lines))
+    return len(lines)
+
+
+def summary(out, args, seconds):
+    """Write data.yaml and stats.json; return the statistics."""
+    names = '\n'.join(f'  {i}: {n}' for i, n in enumerate(labels.CLASSES))
+    (out / 'data.yaml').write_text(
+        f'path: {out.resolve()}\ntrain: images/train\nval: images/val\ntest: images/test\n'
+        f'names:\n{names}\n')
+    stats = {'seed': args.seed, 'views_per_scene': args.views, 'seconds': round(seconds),
+             'image_size': [scene.WIDTH, scene.HEIGHT], 'splits': {}}
+    for split in SPLITS:
+        files = sorted((out / 'labels' / split).glob('*.txt'))
+        stats['splits'][split] = {'pictures': len(files), **labels.balance(files)}
+    total = {key: sum(s[key] for s in stats['splits'].values())
+             for key in stats['splits']['train']}
+    stats['total'] = total
+    (out / 'stats.json').write_text(json.dumps(stats, indent=2) + '\n')
+    return stats
+
+
+def main():
+    """Make the dataset."""
+    args = arguments()
+    out = args.out.expanduser()
+    prepare(out, args.overwrite)
+    os.environ.setdefault('GZ_PARTITION', f'make_dataset_{os.getpid()}')
+    objects = world.write(out / 'world.sdf')
+    start = time.monotonic()
+    made = 0
+    with Gazebo(out / 'world.sdf', out / 'gazebo.log'), \
+            (out / 'scenes.jsonl').open('w') as notes:
+        rig = Rig(rate=10)
+        try:
+            rig.capture(timeout=args.timeout)
+        except GazeboError:
+            sys.exit(f'Gazebo sent no pictures within {args.timeout:g} s; see {out / "gazebo.log"}')
+        number = 0
+        while made < args.count:
+            layout = scene.sample(random.Random(args.seed * 1_000_003 + number), objects)
+            split = labels.split_of(number, args.seed)
+            rig.move(layout.poses)
+            rig.paint(layout.colours)
+            for v, view in enumerate(layout.views[:args.views]):
+                if made >= args.count:
+                    break
+                rig.move({'rig': view.pose})
+                rig.light(view)
+                name = f'{number:05d}_{v}'
+                found = save(out, split, name, rig.capture())
+                notes.write(json.dumps({'picture': name, 'split': split, 'objects': found,
+                                        'view': asdict(view)}) + '\n')
+                made += 1
+                if made % 100 == 0:
+                    rate = made / (time.monotonic() - start)
+                    print(f'{made}/{args.count} pictures, {rate:.1f} per second', flush=True)
+            number += 1
+    stats = summary(out, args, time.monotonic() - start)
+    print(json.dumps(stats['total']))
+    print(f'Done: {made} pictures in {out}', flush=True)
+
+
+if __name__ == '__main__':
+    code = 0
+    try:
+        main()
+    except SystemExit as stop:
+        if isinstance(stop.code, str):
+            print(stop.code, file=sys.stderr)
+        code = stop.code if isinstance(stop.code, int) else 1
+    except BaseException:       # noqa: B902 - reported, then the same quick exit
+        traceback.print_exc()
+        code = 1
+    # The Python bindings of gz-transport may crash while Python shuts down; leave at once.
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(code)

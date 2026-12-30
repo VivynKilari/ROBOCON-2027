@@ -3,12 +3,22 @@
 <package format="3">
   <name>symbiote_perception</name>
   <version>0.0.0</version>
-  <description>Robot perception for ABU Robocon 2027 (not started yet)</description>
+  <description>Perception of the Builder Robot for ABU Robocon 2027: a labelled dataset from the simulated arena</description>
   <maintainer email="197048501+VivynKilari@users.noreply.github.com">vivyn-kilari</maintainer>
   <license>TODO: License declaration</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
+  <buildtool_depend>ament_cmake_python</buildtool_depend>
 
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>gz_sim_vendor</exec_depend>
+  <exec_depend>gz_tools_vendor</exec_depend>
+  <exec_depend>gz_transport_vendor</exec_depend>
+  <exec_depend>python3-numpy</exec_depend>
+  <exec_depend>python3-opencv</exec_depend>
+  <exec_depend>symbiote_gazebo</exec_depend>
+
+  <test_depend>ament_cmake_pytest</test_depend>
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>
 
