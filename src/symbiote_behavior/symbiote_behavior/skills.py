@@ -77,7 +77,7 @@ class Body:
         """Hold objects to the closed clamp in the simulator; empty = let go."""
         raise NotImplementedError
 
-    def put(self, name, x, y, z, pitch):
+    def put(self, name, x, y, z, pitch, yaw=0.0):
         """Move an object in the simulator (stand-in for the TR)."""
         raise NotImplementedError
 

@@ -81,6 +81,9 @@ Gazebo and the controller window open. Click the controller, hold `W`, and you'r
 | `controller:=false` | No controller window |
 | `gz_options:="-r -s --headless-rendering"` | No Gazebo window |
 
+To watch it build a tower by itself, see the
+[match logic](src/symbiote_behavior/README.md#match-logic).
+
 For the arena without a robot: `ros2 launch symbiote_gazebo arena.launch.py`.
 All options and topics are in [symbiote_gazebo](src/symbiote_gazebo/README.md).
 
@@ -216,7 +219,8 @@ flowchart LR
 | [`symbiote_teleop`](src/symbiote_teleop/README.md) | Controller window | ✅ Working |
 | `symbiote_navigation` | Driving on its own | ⬜ Not started |
 | `symbiote_perception` | Finding blocks and the Mustika | ⬜ Not started |
-| [`symbiote_behavior`](src/symbiote_behavior/README.md) | Skills, later the match strategy | 🟡 Skills work |
+| [`symbiote_behavior`](src/symbiote_behavior/README.md) | Match logic and skills | 🟡 Builds one tower by itself |
+| `symbiote_interfaces` | Own actions and services | ✅ Working |
 
 ## 🗺️ What's next
 
@@ -225,6 +229,7 @@ flowchart LR
 - [x] Realistic collisions, and a reset that works
 - [x] Controller for mouse, keyboard and gamepad
 - [x] Builder Robot design that can grab, place, flip and climb
+- [x] Match logic that builds one tower by itself, with stand-ins for navigation and detection
 - [ ] Opponent robots that play on their own
 - [ ] A better-looking arena
 - [ ] Swerve drive instead of the simplified drive

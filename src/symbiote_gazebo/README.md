@@ -19,10 +19,12 @@ To include the robot, see [Builder Robot simulation](#builder-robot-simulation).
 | `worlds/robocon2027.sdf` | Generated world. Do not edit by hand. |
 | `launch/arena.launch.py` | Opens the world without a robot. |
 | `launch/br_sim.launch.py` | Arena, Builder Robot, ROS bridge, controller and RViz. |
+| `launch/match_sim.launch.py` | The same, plus the [match logic](../symbiote_behavior/README.md#match-logic). |
 | `src/holonomic_drive.cpp` | Gazebo plugin that drives the robot. |
 | `src/smooth_joint.cpp` | Gazebo plugin that moves the legs, mast and clamp. |
 | `src/grip_assist.cpp` | Gazebo plugin that holds gripped objects to the clamp. |
 | `symbiote_gazebo/headless.py` | Runs the arena and robot step by step, for tests and films. |
+| `test/test_match.py` | Plays a match with Freeze, Retry and a failing gripper. |
 | `test/test_skills.py` | Runs every skill and checks where the objects end up. |
 | `symbiote_gazebo/robot_world.py` | Puts the robot into the world file, so a reset keeps it. |
 | `test/test_drive.py` | Drives into obstacles and up the ramp, and checks the result. |

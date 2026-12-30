@@ -78,7 +78,7 @@ def way_is_free(start, goal, level, obstacles=()):
         for i in range(1, steps + 1))
 
 
-def route(start, goal, level, obstacles=()):
+def route(start, goal, level, obstacles=(), longest=3.5):
     """Return the places to pass, ending at the goal; None if there is no way."""
     if way_is_free(start, goal, level, obstacles):
         return [goal]
@@ -89,7 +89,7 @@ def route(start, goal, level, obstacles=()):
     points.append(start[:2])
     points.sort(key=lambda p: math.dist(p, start[:2]) + math.dist(p, goal[:2]))
     for x, y in points:
-        if math.dist((x, y), start[:2]) + math.dist((x, y), goal[:2]) > 3.5:
+        if math.dist((x, y), start[:2]) + math.dist((x, y), goal[:2]) > longest:
             break
         arrive, leave = (x, y, start[2]), (x, y, goal[2])
         if (free(*leave, level, obstacles) and free(*arrive, level, obstacles) and

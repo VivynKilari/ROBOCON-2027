@@ -33,3 +33,12 @@ def test_route_goes_around():
     assert way[-1] == goal
     for a, b in zip([start, *way], way):
         assert field.way_is_free(a, b, 2)
+
+
+@pytest.mark.parametrize('side', [-1, 1])
+def test_route_from_l1_retry_zone(side):
+    """Both shared Building Spots can be reached from the L1 Retry Zone."""
+    start = (-1.85, 2.623, -math.pi / 2)
+    goal = (-1.175, side * 2.292, side * math.radians(20))
+    way = field.route(start, goal, 1, longest=9.0)
+    assert way and way[-1] == goal
