@@ -13,6 +13,7 @@ ament_python_install_package(${PROJECT_NAME})
 install(PROGRAMS
   scripts/fake_gripper
   scripts/match
+  scripts/match_planner
   scripts/sim_crew
   scripts/sim_detector
   scripts/sim_navigation
@@ -20,6 +21,7 @@ install(PROGRAMS
   scripts/state_diagram
   DESTINATION lib/${PROJECT_NAME}
 )
+install(DIRECTORY config DESTINATION share/${PROJECT_NAME})
 
 if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)
@@ -33,7 +35,7 @@ if(BUILD_TESTING)
   ament_lint_auto_find_test_dependencies()
 
   find_package(ament_cmake_pytest REQUIRED)
-  foreach(test test_field test_machine test_rules)
+  foreach(test test_field test_machine test_match_planner test_rules)
     ament_add_pytest_test(${test} test/${test}.py)
   endforeach()
 endif()

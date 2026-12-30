@@ -1,0 +1,64 @@
+# Numbers for the match planner:  ros2 run symbiote_behavior match_planner
+#
+# !!! PLACEHOLDERS. Nothing here comes from a real robot. !!!
+#
+#   SIM    measured on 2026-12-30 in our own simulation, in simulated seconds, with
+#          symbiote_gazebo/scripts/measure_times.py. The simulated robot knows all positions
+#          exactly, never slips and drives at most 0.8 m/s, so a real one will be slower.
+#   GUESS  not measured anywhere. Every failure chance is a guess, and so is all of the TR.
+#
+# When real numbers arrive: replace them, change the mark behind them, and once all are real
+# set real_robot_data to true. That removes the warning above the results.
+real_robot_data: false
+
+time_spread: 0.15       # GUESS. Each time varies evenly by up to this share, both ways.
+carry_pairs: true       # Two stacked Earth Blocks at once. Ask the organisers (3.5.2);
+                        # false = every Earth Block needs its own trip.
+
+# time: seconds. fail: chance from 0 to 1 that it goes wrong (what then: see the README).
+actions:
+  drive:            {fail: 0.01}                # GUESS; times below
+  climb_ramp:       {time: 9.2, fail: 0.02}     # SIM; from the ramp's foot to the Transfer Area
+  climb_up:         {time: 12.6, fail: 0.05}    # SIM; Level 1 to Level 2
+  climb_down:       {time: 13.8, fail: 0.05}    # SIM; 12.2 and 15.3 s
+  pick_earth:       {time: 7.6, fail: 0.05}     # SIM; one block from the Transfer Area
+  pick_pair:        {time: 7.7, fail: 0.05}     # SIM; two stacked Earth Blocks
+  pick_sky:         {time: 7.8, fail: 0.05}     # SIM
+  place_earth:      {time: 6.4, fail: 0.05}     # SIM
+  place_pair:       {time: 6.5, fail: 0.05}     # SIM; 5.8 to 6.7 s
+  place_sky:        {time: 9.4, fail: 0.05}     # SIM; on Level 1, with red turned up
+  place_sky_l2:     {time: 10.4, fail: 0.05}    # SIM; standing on Level 2
+  receive_mustika:  {time: 6.2, fail: 0.10}     # SIM; direct handover from the TR
+  enshrine_mustika: {time: 7.9, fail: 0.10}     # SIM; from Level 2's edge to letting go
+  flip:             {time: 12.2, fail: 0.10}    # SIM; on Level 1, also used for Level 2
+  retry:            {time: 10.0}                # GUESS; until the BR may go on
+
+# Seconds from one place to another; the way back takes the same. All SIM. The places are where
+# the robot stands before the next action (STATIONS in measure_times.py).
+drives:
+  start:           {ramp_foot: 14.6}
+  transfer:        {l1_corner_south: 1.8, l1_corner_north: 6.0, l1_shared_south: 6.5,
+                    l1_shared_north: 9.6, l2_south_west: 3.7, l2_foot: 2.8,
+                    l1_retry_zone: 5.8}
+  l1_corner_south: {l1_corner_north: 5.6, l1_shared_south: 2.4, l1_shared_north: 9.4,
+                    l2_south_west: 1.7, l2_foot: 3.2, l1_retry_zone: 6.9}
+  l1_corner_north: {l1_shared_south: 9.4, l1_shared_north: 2.4, l2_south_west: 4.7,
+                    l2_foot: 3.2, l1_retry_zone: 4.7}
+  l1_shared_south: {l1_shared_north: 10.4, l2_south_west: 3.8, l2_foot: 5.3,
+                    l1_retry_zone: 10.1}
+  l1_shared_north: {l2_south_west: 6.9, l2_foot: 5.3, l1_retry_zone: 4.2}
+  l2_south_west:   {l2_foot: 2.3, l1_retry_zone: 7.7}
+  l2_foot:         {l1_retry_zone: 4.1}
+
+# All GUESS: there is no TR in the simulation. One load is two Earth Blocks and a Sky Block.
+transporter:
+  first_load: 30.0      # s from the start until the first load is in the Transfer Area
+  next_load: 30.0       # s to fetch another load
+  mustika: 20.0         # s from the Sanctuary Mandate until the TR holds the Mustika out
+  fail: 0.05            # chance to lose a load and fetch another one
+
+# All GUESS.
+opponent:
+  tower_at: 100.0       # s; its own tower on the other shared Level 1 spot is complete
+  flips_after: 20.0     # s after our shared Sky Block was placed
+  flips_at: 178.0       # s; the flip that nobody can answer

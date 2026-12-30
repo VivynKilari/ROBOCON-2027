@@ -16,6 +16,7 @@ To include the robot, see [Builder Robot simulation](#builder-robot-simulation).
 | File | Purpose |
 |---|---|
 | `scripts/generate_world.py` | All dimensions and colours. Edit this one. |
+| `scripts/measure_times.py` | Measures how long each action of the BR takes, for the [match planner](../symbiote_behavior/README.md#match-planner). About 4 minutes. |
 | `worlds/robocon2027.sdf` | Generated world. Do not edit by hand. |
 | `launch/arena.launch.py` | Opens the world without a robot. |
 | `launch/br_sim.launch.py` | Arena, Builder Robot, ROS bridge, controller and RViz. |
