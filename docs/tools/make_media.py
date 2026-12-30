@@ -3,8 +3,8 @@
 Film the pictures and videos of the README in the simulator.
 
 Build and source the workspace, then run: python3 docs/tools/make_media.py
-Name scenes to film only those: orbit, drive, collision, reset, stills,
-robot_view.
+Name scenes to film only those: orbit, drive, tower, enshrine, collision, reset,
+stills, robot_view.
 
 Everything is real: the arena, the robot's drive plugin and the controller window.
 Only the hand on the sticks is scripted. The simulation is stepped one video frame
@@ -38,6 +38,8 @@ import numpy as np  # noqa: E402
 from PIL import Image, ImageDraw, ImageFont  # noqa: E402
 from python_qt_binding.QtGui import QImage  # noqa: E402
 from python_qt_binding.QtWidgets import QApplication  # noqa: E402
+from symbiote_behavior.skills import Skills  # noqa: E402
+from symbiote_gazebo.headless import HeadlessRobot, STEP  # noqa: E402
 from symbiote_gazebo.robot_world import world_with_robot  # noqa: E402
 from symbiote_teleop.controller import ControllerWindow  # noqa: E402
 
@@ -164,7 +166,7 @@ class Film:
         before = self.position
         count = getattr(self, '_count', 0)
         time.sleep(0.004)  # lets a command arrive before the step
-        self.fixture.server().run(True, round(1 / FPS / 0.002) + 1, False)
+        self.fixture.server().run(True, round(1 / FPS / STEP), False)
         with self._news:
             self._news.wait_for(
                 lambda: getattr(self, '_count', 0) > count, timeout=3)
@@ -187,6 +189,7 @@ class FilmedLink:
     """Connects the real controller window to the film's simulation."""
 
     live, paused, tipped, gamepad, sim_rate = True, False, False, None, 1.0
+    busy, legs_out = False, False
 
     def __init__(self, film):
         """Wrap a Film."""
@@ -201,6 +204,9 @@ class FilmedLink:
         self.film.send(*velocity)
 
     def resume(self):
+        """Not used while filming."""
+
+    def run_skill(self, _name):
         """Not used while filming."""
 
     reset_match = robot_to_start = show_camera = resume
@@ -354,6 +360,75 @@ def film_drive():
     save_picture('controller', driver.picture())
 
 
+class FilmedSkills(HeadlessRobot):
+    """The robot running its skills, with a camera that follows it."""
+
+    def __init__(self, pose, view, fov=0.9):
+        """Place the robot; view is the camera's place relative to it."""
+        self.view, self.frames, self.text = view, [], ''
+        self._pictures, self._aim = {}, np.array(pose[:3])
+        self._camera_node = Node()
+        self._camera_node.subscribe(GzImage, '/film', self._picture)
+        super().__init__(*pose, rendering=True, extra=[CAMERA.format(
+            pose='0 0 5 0 0 0', fps=FPS, fov=fov, w=SIZE[0], h=SIZE[1])])
+        self.skills = Skills(self)
+
+    def _picture(self, msg):
+        self._pictures['new'] = np.frombuffer(msg.data, np.uint8).reshape(
+            msg.height, msg.width, 3)
+
+    def _before(self, info, ecm):
+        super()._before(info, ecm)
+        self._aim = self._aim + (np.array(self.pose[:3]) - self._aim) * 0.006
+        eye, look = self._aim + self.view, self._aim + (0.25, 0, 0.35)
+        dx, dy, dz = look - eye
+        camera = World(world_entity(ecm)).model_by_name(ecm, 'film_camera')
+        Model(camera).set_world_pose_cmd(ecm, gz.math.Pose3d(
+            *eye, 0, -math.atan2(dz, math.hypot(dx, dy)), math.atan2(dy, dx)))
+
+    def act(self, text, skill):
+        """Film a skill from start to end."""
+        half = 1 / FPS / 2
+        for i, _ in enumerate(skill):
+            self.run(half)
+            if i % 2:
+                time.sleep(0.01)
+                picture = self._pictures.get('new')
+                if picture is not None:
+                    self.frames.append(label(picture, text))
+        print(f'  {text}: {self.now:.0f} s', flush=True)
+
+
+def film_tower():
+    """Build a Complete Tower on Level 2."""
+    film = FilmedSkills((-2.3, -1.3, 0.6, math.pi), np.array([-1.9, -2.9, 1.9]))
+    do, skills = film.act, film.skills
+    do('The TR delivers two Earth Blocks', skills.deliver('pair'))
+    do('Grab: both at once', skills.grab())
+    do('Turn to Level 2', skills.drive(-2.15, -1.25, 0.0))
+    do('Place: on a Building Spot of Level 2', skills.place())
+    do('Back to the Transfer Area', skills.drive(-2.3, -1.3, math.pi))
+    do('The TR delivers a Sky Block', skills.deliver('sky'))
+    do('Grab', skills.grab())
+    do('Drive to the edge', skills.drive(-2.2, 0.0, 0.0))
+    do('Climb: 0.3 m, without stairs', skills.climb())
+    do('Place: red side up', skills.place())
+    do('Complete Tower', skills._pause(2))
+    save_video('tower', film.frames, width=720, skip=6, speed=3)
+
+
+def film_enshrine():
+    """Take the Mustika up and put it on the Central Pillar."""
+    film = FilmedSkills((-2.3, -1.0, 0.6, math.pi), np.array([-1.5, -3.0, 2.0]))
+    do, skills = film.act, film.skills
+    do('The TR hands over the Mustika', skills.deliver('mustika'))
+    do('Drive to the edge', skills.drive(-2.2, 0.0, 0.0))
+    do('Climb', skills.climb())
+    do('Place: on the Central Pillar', skills.place())
+    do('Done', skills._pause(1.5))
+    save_video('enshrine', film.frames, width=720, skip=6, speed=3)
+
+
 def film_collision():
     """Hit the boundary and reverse, with the old drive and with the new one."""
     sides = []
@@ -433,7 +508,8 @@ def film_robot_view():
         label(coloured, 'Depth, nearer = brighter'), height=480))
 
 
-SCENES = {'orbit': film_orbit, 'drive': film_drive, 'collision': film_collision,
+SCENES = {'orbit': film_orbit, 'drive': film_drive, 'tower': film_tower,
+          'enshrine': film_enshrine, 'collision': film_collision,
           'reset': film_reset, 'stills': film_stills,
           'robot_view': film_robot_view}
 SIDES = ('before', 'after')  # halves of 'collision', filmed on their own

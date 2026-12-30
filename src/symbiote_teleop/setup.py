@@ -12,6 +12,7 @@ setup(
         ('share/' + package_name, ['package.xml']),
     ],
     install_requires=['setuptools'],
+    extras_require={'test': ['pytest']},  # makes colcon test run them
     zip_safe=True,
     maintainer='vivyn-kilari',
     maintainer_email='197048501+VivynKilari@users.noreply.github.com',

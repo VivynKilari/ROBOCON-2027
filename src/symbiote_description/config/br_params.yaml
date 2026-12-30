@@ -1,33 +1,80 @@
 # Builder Robot (BR) parameters. This is the only file to edit when real
-# numbers arrive. Units: metres, kilograms, radians, hertz.
+# numbers arrive. Units: metres, kilograms, radians, newtons, seconds.
+# Design and reasons: docs/design/builder_robot.md
 #
 # Positions are measured from base_link: the centre of the robot's footprint,
-# on the floor. x = forward, y = left, z = up, so z is the height above ground.
+# on the floor when it drives. x = forward, y = left, z = up.
 # Angles: roll about x, pitch about y (positive looks DOWN), yaw about z.
 
 # --- From Mechanical -------------------------------------------------------
-body:
-  length: 0.7             # x. Rulebook 11.5: at most 0.7 at the start
-  width: 0.7              # y. Rulebook 11.5: at most 0.7 at the start
-  height: 0.7             # z. Rulebook 11.5: at most 0.7 at the start
-  mass: 25.0              # whole robot. Rulebook 11.8: BR + TR at most 60
-  com: {x: 0.0, y: 0.0, z: 0.35}    # centre of mass (assumed: box centre)
+deck:                     # the low body; carried objects sit above it
+  length: 0.70            # x. Rulebook 11.5: at most 0.7 at the start
+  width: 0.64             # y, outside of the legs' wheels
+  bottom: 0.05
+  top: 0.26
+  mass: 14.0              # frame, batteries, electronics
 
-wheels:                   # four frictionless balls stand in for the swerve modules
-  radius: 0.05
-  inset: 0.06             # wheel centre to the body's edges
-  clearance: 0.04         # underside of the body above the floor
+legs:                     # vertical slides that lift the robot
+  front_x: 0.20
+  rear_x: -0.28
+  y: 0.27
+  wheel_radius: 0.05
+  retract: 0.045          # wheels go up this far from the driving position
+  extend: 0.33            # and down this far
+  mass: 2.0               # each, with wheel module
+  speed: 0.25
+  acceleration: 1.0
+  force: 400.0            # each
+
+rollers:                  # free rollers under the deck
+  nose_x: 0.32
+  mid_x: -0.20
+  y: 0.20
+  radius: 0.025
+  bottom: 0.02            # above the floor when driving
+
+mast:
+  x: -0.30
+  top: 0.68               # fixed stage. Rulebook 11.5: at most 0.7 at the start
+  stage: 0.50             # travel of the moving stage. Rulebook 11.7: top at most 1.2
+  mass: 3.5               # fixed stage
+  stage_mass: 1.2
+  speed: 0.5
+  acceleration: 1.5
+  force: 200.0
+
+arms:
+  start_z: 0.55           # height of the arms at the start
+  down: 0.255             # the carriage moves this far down from there
+  up: 0.09                # and up; then the mast's moving stage takes over
+  reach: 0.65             # total, in two equal stages
+  y: 0.2325               # centre of the side rails
+  mass: 3.3               # carriage, rails and cross bar
+  speed: 0.5
+  acceleration: 1.5
+  force: 200.0
+
+clamp:
+  drop: 0.20              # the pads hang this far below the arms
+  open: 0.39              # between the pads
+  closed: 0.17
+  pad_radius: 0.045
+  grip: 35.0              # N, force of each finger
+  finger_mass: 0.4
+  turn_speed: 2.5         # rad/s
+  turn_acceleration: 10.0 # rad/s^2
+  turn_torque: 4.0        # Nm
 
 drive:                    # limits of the simulated drive, see README
   max_force: 150.0        # N, the hardest it can push
   max_torque: 40.0        # Nm, the hardest it can turn
-  max_acceleration: 2.5   # m/s^2, also used for braking
-  max_yaw_acceleration: 8.0    # rad/s^2
+  max_acceleration: 2.0   # m/s^2, also used for braking
+  max_yaw_acceleration: 6.0    # rad/s^2
   timeout: 0.5            # s without a command before the robot stops
 
 # --- From Electronics: sensor positions ------------------------------------
 camera:                   # centre of the D435i front face
-  pose: {x: 0.35, y: 0.0, z: 0.60, roll: 0.0, pitch: 0.35, yaw: 0.0}
+  pose: {x: 0.35, y: 0.0, z: 0.21, roll: 0.0, pitch: 0.0, yaw: 0.0}
   size: {x: 0.025, y: 0.090, z: 0.025}
   horizontal_fov: 1.204   # 69 degrees, the D435i colour camera
   image_width: 848
@@ -37,7 +84,7 @@ camera:                   # centre of the D435i front face
   depth_max: 10.0
 
 imu:
-  pose: {x: 0.0, y: 0.0, z: 0.35, roll: 0.0, pitch: 0.0, yaw: 0.0}
+  pose: {x: 0.0, y: 0.0, z: 0.16, roll: 0.0, pitch: 0.0, yaw: 0.0}
   rate: 200.0
 
 range_sensors:            # common to the three TFmini sensors
@@ -49,9 +96,9 @@ range_sensors:            # common to the three TFmini sensors
   beam_angle: 0.04        # 2.3 degrees; only reported, the ray itself is a line
 
 range_poses:              # centre of each sensor's front face
-  front: {x: 0.35, y: 0.0, z: 0.07, roll: 0.0, pitch: 0.0, yaw: 0.0}
-  left: {x: 0.0, y: 0.35, z: 0.07, roll: 0.0, pitch: 0.0, yaw: 1.5708}
-  right: {x: 0.0, y: -0.35, z: 0.07, roll: 0.0, pitch: 0.0, yaw: -1.5708}
+  front: {x: 0.35, y: 0.0, z: 0.09, roll: 0.0, pitch: 0.0, yaw: 0.0}
+  left: {x: -0.04, y: 0.31, z: 0.09, roll: 0.0, pitch: 0.0, yaw: 1.5708}
+  right: {x: -0.04, y: -0.31, z: 0.09, roll: 0.0, pitch: 0.0, yaw: -1.5708}
 
 odometry:
   rate: 50.0

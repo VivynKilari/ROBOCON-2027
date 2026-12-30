@@ -64,6 +64,77 @@
   ros_type_name: sensor_msgs/msg/Range
   gz_type_name: gz.msgs.LaserScan
   direction: GZ_TO_ROS
+# The legs, mast and clamp.
+- ros_topic_name: /joint_states
+  gz_topic_name: /br/joint_states
+  ros_type_name: sensor_msgs/msg/JointState
+  gz_type_name: gz.msgs.Model
+  direction: GZ_TO_ROS
+- ros_topic_name: /grip
+  gz_topic_name: /br/grip
+  ros_type_name: std_msgs/msg/String
+  gz_type_name: gz.msgs.StringMsg
+  direction: ROS_TO_GZ
+- ros_topic_name: /joint_command/leg_front_left
+  gz_topic_name: /br/joint/leg_front_left
+  ros_type_name: std_msgs/msg/Float64
+  gz_type_name: gz.msgs.Double
+  direction: ROS_TO_GZ
+- ros_topic_name: /joint_command/leg_front_right
+  gz_topic_name: /br/joint/leg_front_right
+  ros_type_name: std_msgs/msg/Float64
+  gz_type_name: gz.msgs.Double
+  direction: ROS_TO_GZ
+- ros_topic_name: /joint_command/leg_rear_left
+  gz_topic_name: /br/joint/leg_rear_left
+  ros_type_name: std_msgs/msg/Float64
+  gz_type_name: gz.msgs.Double
+  direction: ROS_TO_GZ
+- ros_topic_name: /joint_command/leg_rear_right
+  gz_topic_name: /br/joint/leg_rear_right
+  ros_type_name: std_msgs/msg/Float64
+  gz_type_name: gz.msgs.Double
+  direction: ROS_TO_GZ
+- ros_topic_name: /joint_command/mast
+  gz_topic_name: /br/joint/mast
+  ros_type_name: std_msgs/msg/Float64
+  gz_type_name: gz.msgs.Double
+  direction: ROS_TO_GZ
+- ros_topic_name: /joint_command/lift
+  gz_topic_name: /br/joint/lift
+  ros_type_name: std_msgs/msg/Float64
+  gz_type_name: gz.msgs.Double
+  direction: ROS_TO_GZ
+- ros_topic_name: /joint_command/reach_1
+  gz_topic_name: /br/joint/reach_1
+  ros_type_name: std_msgs/msg/Float64
+  gz_type_name: gz.msgs.Double
+  direction: ROS_TO_GZ
+- ros_topic_name: /joint_command/reach_2
+  gz_topic_name: /br/joint/reach_2
+  ros_type_name: std_msgs/msg/Float64
+  gz_type_name: gz.msgs.Double
+  direction: ROS_TO_GZ
+- ros_topic_name: /joint_command/finger_left
+  gz_topic_name: /br/joint/finger_left
+  ros_type_name: std_msgs/msg/Float64
+  gz_type_name: gz.msgs.Double
+  direction: ROS_TO_GZ
+- ros_topic_name: /joint_command/finger_right
+  gz_topic_name: /br/joint/finger_right
+  ros_type_name: std_msgs/msg/Float64
+  gz_type_name: gz.msgs.Double
+  direction: ROS_TO_GZ
+- ros_topic_name: /joint_command/pad_left
+  gz_topic_name: /br/joint/pad_left
+  ros_type_name: std_msgs/msg/Float64
+  gz_type_name: gz.msgs.Double
+  direction: ROS_TO_GZ
+- ros_topic_name: /joint_command/pad_right
+  gz_topic_name: /br/joint/pad_right
+  ros_type_name: std_msgs/msg/Float64
+  gz_type_name: gz.msgs.Double
+  direction: ROS_TO_GZ
 # Services, used by the controller's reset buttons.
 - service_name: /world/robocon2027/control
   ros_type_name: ros_gz_interfaces/srv/ControlWorld

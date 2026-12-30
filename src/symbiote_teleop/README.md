@@ -17,7 +17,12 @@ To open it on its own: `ros2 run symbiote_teleop controller`.
 | Speed: 0.3, 0.8, 1.5 m/s | Slow, Normal, Fast | `1` `2` `3` | Shoulder buttons |
 | Robot back to its start zone | Robot to start | `R` | Back |
 | Robot and all blocks back | Reset match | | |
+| Grab, Place, Flip, Climb | Buttons | `G` `P` `F` `C` | A, X, Y, Start |
+| Bring an Earth pair, Sky Block or the Mustika | Buttons | | |
 
+- The robot does Grab, Place, Flip and Climb by itself, on the nearest suitable thing. Moving a
+  stick or pressing STOP takes over. See [symbiote_behavior](../symbiote_behavior/README.md).
+- The *Bring* buttons stand in for the Transfer Robot (TR), which does not exist yet.
 - The keyboard works while the controller window is in front. Switching to another
   window stops the robot.
 - **Map / Robot** sets what "up" means: up on the map, whichever way the robot faces

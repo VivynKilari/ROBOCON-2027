@@ -9,7 +9,8 @@ from rclpy.node import Node
 from rclpy.qos import QoSProfile, ReliabilityPolicy
 from ros_gz_interfaces.msg import Entity
 from ros_gz_interfaces.srv import ControlWorld, SetEntityPose
-from sensor_msgs.msg import Image, Joy, Range
+from sensor_msgs.msg import Image, JointState, Joy, Range
+from std_msgs.msg import String
 
 # Only the newest message matters.
 LATEST = QoSProfile(depth=1, reliability=ReliabilityPolicy.BEST_EFFORT)
@@ -36,16 +37,22 @@ class RobotLink(Node):
         self.gamepad = None          # latest Joy message
         self.on_restart = lambda: None
         self.on_image = lambda image: None
+        self.legs_out = False        # whether the robot stands raised
+        self.skill = ('idle', '')    # state and text from the skills node
+        self.on_skill = lambda state, text: None
         self._stamp = None
         self._heard = 0.0
         self._rate_mark = None
         self._camera = None
 
         self._command = self.create_publisher(Twist, 'cmd_vel', 10)
+        self._skill = self.create_publisher(String, 'skill', 10)
+        self.create_subscription(String, 'skill_status', self._skill_status, 10)
         self._world = self.create_client(ControlWorld, world + '/control')
         self._set_pose = self.create_client(SetEntityPose, world + '/set_pose')
         self.create_subscription(Odometry, 'odom', self._odometry, LATEST)
         self.create_subscription(Joy, 'joy', self._joy, LATEST)
+        self.create_subscription(JointState, 'joint_states', self._joints, LATEST)
         for side in SIDES:
             self.create_subscription(
                 Range, f'range/{side}',
@@ -66,6 +73,18 @@ class RobotLink(Node):
         msg = Twist()
         msg.linear.x, msg.linear.y, msg.angular.z = forward, left, turn
         self._command.publish(msg)
+
+    @property
+    def busy(self):
+        """Whether the robot is doing something by itself."""
+        return self.skill[0] == 'busy'
+
+    def run_skill(self, name):
+        """Ask the robot to do something by itself."""
+        if not self._skill.get_subscription_count():
+            return False
+        self._skill.publish(String(data=name))
+        return True
 
     def show_camera(self, on):
         """Receive camera images only while they are shown; they cost speed."""
@@ -131,9 +150,19 @@ class RobotLink(Node):
         v = msg.twist.twist.linear
         self.speed = math.hypot(v.x, v.y)
 
+    def _skill_status(self, msg):
+        state, _, text = msg.data.partition(' ')
+        self.skill = (state, text)
+        self.on_skill(state, text)
+
     def _range(self, side, msg):
         self.ranges[side] = (
             msg.range if msg.min_range <= msg.range <= msg.max_range else None)
+
+    def _joints(self, msg):
+        self.legs_out = any(
+            position > 0.02 for name, position in zip(msg.name, msg.position)
+            if name.startswith('leg_'))
 
     def _joy(self, msg):
         self.gamepad = msg

@@ -1,8 +1,9 @@
 // Holonomic drive for a robot without modelled wheel modules.
 //
 // Follows a body velocity command (x, y, yaw rate) by pushing the robot with a
-// limited force, and only while its wheels (the sphere collisions of the link)
-// touch something. Gravity and
+// limited force, and only while its wheels (the sphere collisions of the model)
+// touch something. The push acts at the height of the wheels, below the robot's
+// centre of mass, as it would with real wheels. Gravity and
 // collisions are left to the physics engine, so the robot cannot fly, climb
 // walls or push without limit.
 
@@ -10,6 +11,7 @@
 #include <chrono>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -25,6 +27,7 @@
 #include <gz/sim/components/ContactSensorData.hh>
 #include <gz/sim/components/Geometry.hh>
 #include <gz/transport/Node.hh>
+#include <sdf/Sphere.hh>
 
 namespace symbiote_gazebo
 {
@@ -68,14 +71,33 @@ public:
     if (dt <= 0.0) {
       return;
     }
-    const auto inertial = link_.WorldInertial(ecm);
     const auto pose = link_.WorldPose(ecm);
     const auto spin = link_.WorldAngularVelocity(ecm);
-    if (!inertial || !pose || !spin) {
+    if (!pose || !spin) {
       return;
     }
-    const Vector3d com = pose->Rot().RotateVectorReverse(inertial->Pose().Pos() - pose->Pos());
-    const auto velocity = link_.WorldLinearVelocity(ecm, com);
+    const Vector3d up = pose->Rot().RotateVector(Vector3d::UnitZ);
+
+    // The whole robot: mass, centre of mass, and inertia about its up axis.
+    double mass = 0.0;
+    Vector3d com;
+    for (const auto & part : parts_) {
+      if (const auto inertial = part.WorldInertial(ecm)) {
+        mass += inertial->MassMatrix().Mass();
+        com += inertial->MassMatrix().Mass() * inertial->Pose().Pos();
+      }
+    }
+    com /= mass;
+    double inertia = 0.0;
+    for (const auto & part : parts_) {
+      if (const auto inertial = part.WorldInertial(ecm)) {
+        const Vector3d arm = up.Cross(inertial->Pose().Pos() - com);
+        inertia += up.Dot(inertial->Moi() * up) +
+          inertial->MassMatrix().Mass() * arm.SquaredLength();
+      }
+    }
+    const auto velocity = link_.WorldLinearVelocity(
+      ecm, pose->Rot().RotateVectorReverse(com - pose->Pos()));
     if (!velocity) {
       return;
     }
@@ -93,7 +115,8 @@ public:
         target_yaw = command_yaw_;
       }
     }
-    if (!WheelsTouch(ecm)) {
+    const auto ground = Ground(ecm, up);
+    if (!ground) {
       setpoint_linear_ = Vector3d::Zero;
       setpoint_yaw_ = 0.0;
       return;
@@ -110,7 +133,6 @@ public:
 
     // While blocked, the setpoint must not run ahead of the real speed, or the robot
     // would keep pushing for a while after the command is reversed.
-    const double mass = inertial->MassMatrix().Mass();
     const Vector3d speed = pose->Rot().RotateVectorReverse(*velocity);
     const Vector3d lead = setpoint_linear_ - Vector3d(speed.X(), speed.Y(), 0.0);
     const double max_lead = max_force_ / (mass * gain_);
@@ -119,7 +141,6 @@ public:
     }
 
     // Act in the plane of the wheels only, and carry the robot's own weight on slopes.
-    const Vector3d up = pose->Rot().RotateVector(Vector3d::UnitZ);
     const auto gravity = gz::sim::World(gz::sim::worldEntity(ecm)).Gravity(ecm)
       .value_or(Vector3d(0, 0, -9.8));
     Vector3d force =
@@ -128,12 +149,13 @@ public:
     if (force.Length() > max_force_) {
       force = force.Normalized() * max_force_;
     }
-    const double inertia = up.Dot(inertial->Moi() * up);
     const double torque = std::clamp(
       inertia * gain_ * (setpoint_yaw_ - spin->Dot(up)), -max_torque_, max_torque_);
 
-    link_.AddWorldForce(ecm, force);
-    link_.AddWorldWrench(ecm, Vector3d::Zero, up * torque);
+    // Under the centre of mass, level with the wheels that touch.
+    const Vector3d point = com + up * (*ground - com.Dot(up));
+    link_.AddWorldWrench(
+      ecm, force, (point - pose->Pos()).Cross(force) + up * torque);
   }
 
   void Reset(const gz::sim::UpdateInfo &, gz::sim::EntityComponentManager & ecm) override
@@ -167,9 +189,14 @@ private:
       return false;
     }
     link_.EnableVelocityChecks(ecm);
-    for (const auto collision : link_.Collisions(ecm)) {
-      const auto shape = ecm.Component<gz::sim::components::Geometry>(collision);
-      if (shape && shape->Data().Type() == sdf::GeometryType::SPHERE) {
+    parts_.clear();
+    for (const auto part : model_.Links(ecm)) {
+      parts_.emplace_back(part);
+      for (const auto collision : parts_.back().Collisions(ecm)) {
+        const auto shape = ecm.Component<gz::sim::components::Geometry>(collision);
+        if (!shape || shape->Data().Type() != sdf::GeometryType::SPHERE) {
+          continue;
+        }
         wheels_.push_back(collision);
         // Asks the physics system to report this collision's contacts.
         if (!ecm.Component<gz::sim::components::ContactSensorData>(collision)) {
@@ -178,23 +205,32 @@ private:
       }
     }
     if (wheels_.empty()) {
-      gzerr << "HolonomicDrive: no sphere collision on ["
-            << link_name_ << "], the robot will not move\n";
+      gzerr << "HolonomicDrive: no sphere collision on this model, the robot will not move\n";
     }
     return true;
   }
 
-  bool WheelsTouch(const gz::sim::EntityComponentManager & ecm) const
+  /// Height, along up, at which the wheels touch; nothing if none does.
+  std::optional<double> Ground(
+    const gz::sim::EntityComponentManager & ecm, const Vector3d & up) const
   {
-    return std::any_of(
-      wheels_.begin(), wheels_.end(), [&ecm](const auto wheel) {
-        const auto contacts = ecm.Component<gz::sim::components::ContactSensorData>(wheel);
-        return contacts && contacts->Data().contact_size() > 0;
-      });
+    double sum = 0.0;
+    int count = 0;
+    for (const auto wheel : wheels_) {
+      const auto contacts = ecm.Component<gz::sim::components::ContactSensorData>(wheel);
+      if (contacts && contacts->Data().contact_size() > 0) {
+        const auto shape = ecm.Component<gz::sim::components::Geometry>(wheel);
+        sum += gz::sim::worldPose(wheel, ecm).Pos().Dot(up) -
+          shape->Data().SphereShape()->Radius();
+        ++count;
+      }
+    }
+    return count ? std::optional<double>(sum / count) : std::nullopt;
   }
 
   gz::sim::Model model_;
   gz::sim::Link link_;
+  std::vector<gz::sim::Link> parts_;
   std::vector<gz::sim::Entity> wheels_;
   std::string link_name_{"base_link"};
   double max_force_{150.0};

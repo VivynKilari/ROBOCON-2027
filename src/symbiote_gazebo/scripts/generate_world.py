@@ -382,7 +382,7 @@ def world():
 <sdf version="1.10">
   <world name="robocon2027">
     <physics name="default" type="ignored">
-      <max_step_size>0.002</max_step_size>
+      <max_step_size>0.004</max_step_size>
       <real_time_factor>1.0</real_time_factor>
     </physics>
     <plugin filename="gz-sim-physics-system"
