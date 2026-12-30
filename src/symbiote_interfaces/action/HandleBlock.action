@@ -1,0 +1,12 @@
+# Pick up or put down one object with the Builder Robot's clamp.
+string PICK = pick
+string PLACE = place
+
+string operation                    # PICK or PLACE
+string kind                         # earth, sky or mustika
+geometry_msgs/PoseStamped target    # centre of the object: where it is, or where it goes
+---
+bool success
+string message                      # the reason, if it failed
+---
+float32 progress                    # 0 to 1
